@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Mom's Daily Prayer</title>
+  <!-- Makes it open like a real app on iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Daily Prayer" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 18px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8f5f0;
+      color: #2c2a29;
+      text-align: center;
+    }
+    .card {
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .greeting {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #3a4a6b;
+    }
+    .date-text {
+      font-size: 1rem;
+      color: #6b6661;
+      margin-bottom: 24px;
+    }
+    .section-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7c746c;
+      margin: 22px 0 10px;
+      font-weight: 600;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: 600;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+      transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: #3a4a6b;
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: #2c2a29;
+      border: 1px solid #e5dfd5;
+    }
+    .subtext {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 400;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+    .note {
+      margin-top: 28px;
+      font-size: 0.95rem;
+      color: #6b6661;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="greeting">Merry Christmas, Mom! ❤️</div>
+    <div class="date-text" id="today-date">Loading today's prayer...</div>
+
+    <div class="section-label">Today's Rosary</div>
+    <a id="rosary-btn" class="btn btn-primary" href="#" target="_blank">
+      <span id="rosary-title">Today's Mysteries</span>
+      <span class="subtext">Tap to listen</span>
+    </a>
+
+    <div class="section-label">Daily Faith & Readings</div>
+    <!-- YOU CAN SWAP OR ADD LINKS BELOW ANYTIME -->
+    <a class="btn btn-secondary" href="https://bible.usccb.org/daily-bible-reading" target="_blank">
+      Today's Mass Readings
+      <span class="subtext">USCCB Daily Readings</span>
+    </a>
+
+    <a class="btn btn-secondary" href="https://www.youtube.com/@AscensionPresents" target="_blank">
+      Daily Faith Video
+      <span class="subtext">Ascension Presents</span>
+    </a>
+
+    <a class="btn btn-secondary" href="https://www.youtube.com/@HallowApp" target="_blank">
+      Hallow Prayers & Meditations
+      <span class="subtext">YouTube Channel</span>
+    </a>
+
+    <div class="note">Love you, Mom! — Jack</div>
+  </div>
+
+  <script>
+    // Automatically picks the Rosary mystery based on the day of the week
+    // Replace these placeholder URLs with her favorite specific YouTube Rosary videos!
+    const rosaryByDay = {
+      0: { name: "Glorious Mysteries", url: "https://www.youtube.com/results?search_query=glorious+mysteries+rosary" },
+      1: { name: "Joyful Mysteries",   url: "https://www.youtube.com/results?search_query=joyful+mysteries+rosary" },
+      2: { name: "Sorrowful Mysteries",url: "https://www.youtube.com/results?search_query=sorrowful+mysteries+rosary" },
+      3: { name: "Glorious Mysteries", url: "https://www.youtube.com/results?search_query=glorious+mysteries+rosary" },
+      4: { name: "Luminous Mysteries", url: "https://www.youtube.com/results?search_query=luminous+mysteries+rosary" },
+      5: { name: "Sorrowful Mysteries",url: "https://www.youtube.com/results?search_query=sorrowful+mysteries+rosary" },
+      6: { name: "Joyful Mysteries",   url: "https://www.youtube.com/results?search_query=joyful+mysteries+rosary" }
+    };
+
+    const now = new Date();
+    const options = { weekday: 'long', month: 'long', day: 'numeric' };
+    document.getElementById('today-date').textContent = now.toLocaleDateString('en-US', options);
+
+    const todayRosary = rosaryByDay[now.getDay()];
+    document.getElementById('rosary-title').textContent = todayRosary.name;
+    document.getElementById('rosary-btn').href = todayRosary.url;
+  </script>
+</body>
+</html>
