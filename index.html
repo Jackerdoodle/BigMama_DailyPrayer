@@ -27,6 +27,7 @@
       object-fit: cover;
       z-index: 0;
       pointer-events: none;
+      transition: opacity 0.6s ease;
     }
     /* Layer 1: Soft dark overlay so text & buttons stay easy to read */
     .overlay {
@@ -161,8 +162,16 @@
 
     // Extra nudge for iOS Safari autoplay
     const vid = document.getElementById('bg-video');
-    vid.muted = true;
-    vid.play().catch(() => {});
+vid.muted = true;
+vid.play().catch(() => {});
+
+vid.addEventListener('timeupdate', () => {
+  if (vid.duration && vid.currentTime > vid.duration - 0.6) {
+    vid.style.opacity = '0';
+  } else if (vid.currentTime < 0.6) {
+    vid.style.opacity = '1';
+  }
+});
   </script>
 </body>
 </html>
