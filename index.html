@@ -513,10 +513,9 @@
       setTimeout(playBgVideoOnce, randomDelay);
     }
 
-    // When it finishes playing, pause gently on frame 0 and schedule the next random play
+    // When it finishes playing, freeze on the last frame and schedule the next random play
     vid.addEventListener('ended', () => {
       vid.style.opacity = '1';
-      vid.currentTime = 0;
       vid.pause();
       scheduleNextBgPlay();
     });
