@@ -280,7 +280,7 @@
   </style>
 </head>
 <body>
-  <!-- Removed 'loop' so JS can replay it at random intervals -->
+  <!-- Removed 'loop' so JS can replay it at random intervals with a smooth fade -->
   <video id="bg-video" autoplay muted playsinline>
     <source src="background.mp4" type="video/mp4" />
   </video>
@@ -496,15 +496,23 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Background video plays randomly within each 30-second window instead of looping
+    // Background video plays randomly within each 30-second window with a smooth fade restart
     const vid = document.getElementById('bg-video');
     vid.muted = true;
     vid.loop = false;
 
     function playBgVideoOnce() {
-      vid.currentTime = 0;
-      vid.style.opacity = '1';
-      vid.play().catch(() => {});
+      // 1. Smoothly fade out the paused last frame
+      vid.style.opacity = '0';
+
+      // 2. Once faded out (600ms), rewind to the start, play, and fade back in
+      setTimeout(() => {
+        vid.currentTime = 0;
+        vid.play().catch(() => {});
+        requestAnimationFrame(() => {
+          vid.style.opacity = '1';
+        });
+      }, 600);
     }
 
     function scheduleNextBgPlay() {
