@@ -312,7 +312,7 @@
     </button>
   </div>
 
-  <!-- Hopping Chicken Easter Egg with random speech bubble -->
+  <!-- Hopping Chicken Easter Egg with once-per-lap random speech bubble -->
   <div id="chicken" class="chicken-wrap" onclick="burstHearts(event)">
     <div id="chicken-bubble" class="chicken-bubble">I love you!</div>
     <div id="chicken-emoji" class="chicken-emoji">🐔</div>
@@ -398,50 +398,57 @@
       }
     }
 
-    // Randomized chicken crossings + random "I love you!" bubble
+    // Steady back-and-forth chicken laps; says "I love you!" once per full lap at a random moment
     const chickenWrap = document.getElementById('chicken');
     const chickenEmoji = document.getElementById('chicken-emoji');
     const chickenBubble = document.getElementById('chicken-bubble');
+    const WALK_MS = 7000;   // Consistent 7s crossing speed
+    const PAUSE_MS = 2500;  // Brief 2.5s rest off-screen before heading back
 
-    function startRandomChickenWalk() {
-      const goingRight = Math.random() < 0.5;
-      const duration = 6 + Math.random() * 4; // 6–10 seconds to cross
-      const startX = goingRight ? '-80px' : 'calc(100vw + 80px)';
-      const endX = goingRight ? 'calc(100vw + 80px)' : '-80px';
-
-      // Hide bubble and jump instantly to the chosen off-screen edge
-      chickenBubble.classList.remove('show');
-      chickenWrap.style.transition = 'none';
-      chickenWrap.style.transform = `translateX(${startX})`;
-      // Flip emoji so it faces the direction it's walking
-      chickenEmoji.style.transform = goingRight ? 'scaleX(-1)' : 'scaleX(1)';
-
-      // Force browser to apply start position before animating
-      void chickenWrap.offsetWidth;
-
-      // Walk across at a steady pace
-      chickenWrap.style.transition = `transform ${duration}s linear`;
-      chickenWrap.style.transform = `translateX(${endX})`;
-
-      // ~65% chance to pop up "I love you!" at a random point mid-walk
-      if (Math.random() < 0.65) {
-        const sayDelay = (0.2 + Math.random() * 0.4) * duration * 1000;
-        const showTime = 2000 + Math.random() * 1400;
+    function scheduleBubble(delayMs) {
+      setTimeout(() => {
+        chickenBubble.classList.add('show');
         setTimeout(() => {
-          chickenBubble.classList.add('show');
-          setTimeout(() => {
-            chickenBubble.classList.remove('show');
-          }, showTime);
-        }, sayDelay);
-      }
-
-      // Wait a random 3–12 seconds after leaving before the next visit
-      const nextPause = (3 + Math.random() * 9) * 1000;
-      setTimeout(startRandomChickenWalk, duration * 1000 + nextPause);
+          chickenBubble.classList.remove('show');
+        }, 2200);
+      }, delayMs);
     }
 
-    // First random appearance 2–5 seconds after opening the app
-    setTimeout(startRandomChickenWalk, (2 + Math.random() * 3) * 1000);
+    function runChickenLap() {
+      // Randomly pick whether "I love you!" pops up on the way right (true) or way left (false)
+      const sayOnRight = Math.random() < 0.5;
+      const randomOffset = (0.2 + Math.random() * 0.45) * WALK_MS;
+
+      // Leg 1: Left -> Right
+      chickenBubble.classList.remove('show');
+      chickenWrap.style.transition = 'none';
+      chickenWrap.style.transform = 'translateX(-80px)';
+      chickenEmoji.style.transform = 'scaleX(-1)';
+      void chickenWrap.offsetWidth;
+
+      chickenWrap.style.transition = `transform ${WALK_MS}ms linear`;
+      chickenWrap.style.transform = 'translateX(calc(100vw + 80px))';
+      if (sayOnRight) scheduleBubble(randomOffset);
+
+      // Leg 2: Right -> Left (after brief pause)
+      setTimeout(() => {
+        chickenBubble.classList.remove('show');
+        chickenWrap.style.transition = 'none';
+        chickenWrap.style.transform = 'translateX(calc(100vw + 80px))';
+        chickenEmoji.style.transform = 'scaleX(1)';
+        void chickenWrap.offsetWidth;
+
+        chickenWrap.style.transition = `transform ${WALK_MS}ms linear`;
+        chickenWrap.style.transform = 'translateX(-80px)';
+        if (!sayOnRight) scheduleBubble(randomOffset);
+
+        // Start next full lap after a brief rest off-screen
+        setTimeout(runChickenLap, WALK_MS + PAUSE_MS);
+      }, WALK_MS + PAUSE_MS);
+    }
+
+    // First appearance 2 seconds after opening the app
+    setTimeout(runChickenLap, 2000);
 
     const rosaryByDay = {
       0: { name: "Glorious Mysteries",  url: "https://hallow.app.link/m70hjbuX38b" },
