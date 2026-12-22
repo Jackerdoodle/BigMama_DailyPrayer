@@ -42,13 +42,25 @@
       z-index: 1;
       pointer-events: none;
     }
-    /* Layer 2: Your greeting and buttons on top */
+    /* Layer 2: Your greeting and buttons on top with soft fade-in */
     .card {
       position: relative;
       z-index: 2;
       max-width: 440px;
       margin: 0 auto;
       padding: 56px 18px 40px;
+      opacity: 0;
+      animation: fadeInUp 0.8s ease forwards;
+    }
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
     .greeting {
       font-size: 1.6rem;
