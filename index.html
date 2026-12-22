@@ -123,9 +123,9 @@
     </a>
 
     <div class="section-label">Daily Faith & Readings</div>
-    <a class="btn btn-secondary" href="https://bible.usccb.org/daily-bible-reading" target="_blank">
-      Today's Mass Readings
-      <span class="subtext">USCCB Daily Readings</span>
+<a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
+      Daily Gospel Reflection
+      <span class="subtext">Dynamic Catholic</span>
     </a>
 
     <a class="btn btn-secondary" href="https://www.youtube.com/@AscensionPresents" target="_blank">
@@ -153,6 +153,12 @@
     };
 
     const now = new Date();
+    // Build today's date as YYYY-MM-DD in her local time zone
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    document.getElementById('gospel-btn').href =
+      `https://www.dynamiccatholic.com/daily-gospel-reflection?date=${year}-${month}-${day}`;
     const options = { weekday: 'long', month: 'long', day: 'numeric' };
     document.getElementById('today-date').textContent = now.toLocaleDateString('en-US', options);
 
