@@ -286,6 +286,7 @@
       modal.classList.add('open');
       imgEl.style.display = 'none';
       textEl.style.display = 'none';
+      loadingEl.src = 'loading.gif?t=' + Date.now();
       loadingEl.style.display = 'block';
 
       clearTimeout(surpriseTimer);
@@ -296,7 +297,7 @@
 
       tempImg.onload = () => {
         const elapsed = Date.now() - startTime;
-        const remaining = Math.max(0, 1200 - elapsed);
+        const remaining = Math.max(0, 4260 - elapsed);
 
         surpriseTimer = setTimeout(() => {
           loadingEl.style.display = 'none';
