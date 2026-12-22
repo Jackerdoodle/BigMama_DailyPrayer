@@ -135,13 +135,18 @@
       box-shadow: 0 12px 32px rgba(0,0,0,0.3);
       text-align: center;
     }
-    .loading-gif {
+.loading-gif {
       width: 140px;
       height: 140px;
       object-fit: contain;
       margin: 12px auto 16px;
       display: none;
       border-radius: 14px;
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+    .loading-gif.fade-out {
+      opacity: 0;
     }
     .surprise-img {
       width: 100%;
@@ -150,6 +155,13 @@
       border-radius: 14px;
       margin-bottom: 14px;
       display: none;
+      opacity: 0;
+      transform: scale(0.96);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .surprise-img.fade-in {
+      opacity: 1;
+      transform: scale(1);
     }
     .surprise-box p {
       font-size: 1.1rem;
