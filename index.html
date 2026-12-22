@@ -280,8 +280,7 @@
   </style>
 </head>
 <body>
-  <!-- Removed 'loop' so JS can replay it at random intervals -->
-  <video id="bg-video" autoplay muted playsinline>
+  <video id="bg-video" autoplay muted loop playsinline>
     <source src="background.mp4" type="video/mp4" />
   </video>
   <div class="overlay"></div>
@@ -496,33 +495,18 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Background video plays randomly within each 30-second window instead of looping
+    // Extra nudge for iOS Safari autoplay + smooth fade loop
     const vid = document.getElementById('bg-video');
     vid.muted = true;
-    vid.loop = false;
-
-    function playBgVideoOnce() {
-      vid.currentTime = 0;
-      vid.style.opacity = '1';
-      vid.play().catch(() => {});
-    }
-
-    function scheduleNextBgPlay() {
-      // Wait a random 5 to 30 seconds before playing again
-      const randomDelay = (5 + Math.random() * 25) * 1000;
-      setTimeout(playBgVideoOnce, randomDelay);
-    }
-
-    // When it finishes playing, pause gently on frame 0 and schedule the next random play
-    vid.addEventListener('ended', () => {
-      vid.style.opacity = '1';
-      vid.currentTime = 0;
-      vid.pause();
-      scheduleNextBgPlay();
-    });
-
-    // Play once right when the page loads
     vid.play().catch(() => {});
+
+    vid.addEventListener('timeupdate', () => {
+      if (vid.duration && vid.currentTime > vid.duration - 0.6) {
+        vid.style.opacity = '0';
+      } else if (vid.currentTime < 0.6) {
+        vid.style.opacity = '1';
+      }
+    });
 
     // Random Surprise Images (IMG_1770.jpeg through IMG_1809.jpeg in the same folder)
     const surprises = [];
