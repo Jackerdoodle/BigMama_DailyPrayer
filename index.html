@@ -135,7 +135,7 @@
       box-shadow: 0 12px 32px rgba(0,0,0,0.3);
       text-align: center;
     }
-.loading-gif {
+    .loading-gif {
       width: 140px;
       height: 140px;
       object-fit: contain;
@@ -210,17 +210,14 @@
 
     <div class="section-label">Daily Faith & Reflection</div>
     <a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
-      Daily Gospel Reflection 
+      Daily Gospel Reflection
       <span class="subtext">Dynamic Catholic ✝️</span>
     </a>
 
-<a class="btn btn-secondary" href="https://app.wafflejournal.com/Oa6p/97ajhvt6">
-
-Daily Journal 
-
-<span class="subtext">Open Waffle 🧇</span>
-
-</a>
+    <a class="btn btn-secondary" href="https://app.wafflejournal.com/Oa6p/97ajhvt6">
+      Daily Journal
+      <span class="subtext">Open Waffle 🧇</span>
+    </a>
 
     <button type="button" class="btn btn-secondary" onclick="showSurprise()" style="cursor: pointer;">
       Need a Smile?
@@ -289,6 +286,7 @@ Daily Journal
 
     let lastSurpriseIndex = -1;
     let surpriseTimer = null;
+    let fadeTimer = null;
 
     function showSurprise() {
       const modal = document.getElementById('surprise-modal');
@@ -302,13 +300,18 @@ Daily Journal
       }
       lastSurpriseIndex = idx;
 
+      clearTimeout(surpriseTimer);
+      clearTimeout(fadeTimer);
+
+      // Reset states for a fresh transition
       modal.classList.add('open');
+      imgEl.classList.remove('fade-in');
       imgEl.style.display = 'none';
       textEl.style.display = 'none';
+
+      loadingEl.classList.remove('fade-out');
       loadingEl.src = 'loading.gif?t=' + Date.now();
       loadingEl.style.display = 'block';
-
-      clearTimeout(surpriseTimer);
 
       const nextSrc = surprises[idx];
       const tempImg = new Image();
@@ -319,9 +322,22 @@ Daily Journal
         const remaining = Math.max(0, 4260 - elapsed);
 
         surpriseTimer = setTimeout(() => {
-          loadingEl.style.display = 'none';
-          imgEl.src = nextSrc;
-          imgEl.style.display = 'block';
+          // 1. Fade out the loading GIF
+          loadingEl.classList.add('fade-out');
+
+          // 2. After it fades out (400ms), swap and fade in the photo
+          fadeTimer = setTimeout(() => {
+            loadingEl.style.display = 'none';
+            imgEl.src = nextSrc;
+            imgEl.style.display = 'block';
+
+            // Small nudge so the browser triggers the fade-in smoothly
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                imgEl.classList.add('fade-in');
+              });
+            });
+          }, 400);
         }, remaining);
       };
 
@@ -337,6 +353,7 @@ Daily Journal
     function closeSurprise(event) {
       if (!event || event.target.id === 'surprise-modal') {
         clearTimeout(surpriseTimer);
+        clearTimeout(fadeTimer);
         document.getElementById('surprise-modal').classList.remove('open');
       }
     }
