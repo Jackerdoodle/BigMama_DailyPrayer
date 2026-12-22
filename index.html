@@ -104,6 +104,76 @@
       font-style: italic;
       text-shadow: 0 1px 6px rgba(0,0,0,0.4);
     }
+
+    /* Pop-up modal for the Surprise Button */
+    .surprise-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 28, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .surprise-modal.open {
+      display: flex;
+    }
+    .surprise-box {
+      background: #ffffff;
+      color: #2c2a29;
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .loading-gif {
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      margin: 12px auto 16px;
+      display: none;
+      border-radius: 14px;
+    }
+    .surprise-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .surprise-box p {
+      font-size: 1.1rem;
+      line-height: 1.45;
+      margin: 0 0 18px;
+      font-weight: 500;
+    }
+    .surprise-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .surprise-action-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-another {
+      background: #2d6a4f;
+      color: #ffffff;
+    }
+    .btn-close {
+      background: #ece8e1;
+      color: #2c2a29;
+    }
   </style>
 </head>
 <body>
@@ -123,7 +193,7 @@
     </a>
 
     <div class="section-label">Daily Faith & Reflection</div>
-<a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
+    <a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
       Daily Gospel Reflection
       <span class="subtext">Dynamic Catholic</span>
     </a>
@@ -133,32 +203,45 @@
       <span class="subtext">Open Waffle App</span>
     </a>
 
-    <a class="btn btn-secondary" href="https://www.youtube.com/@HallowApp" target="_blank">
-      Hallow Prayers & Meditations
-      <span class="subtext">YouTube Channel</span>
-    </a>
+    <button type="button" class="btn btn-secondary" onclick="showSurprise()" style="border: none; cursor: pointer;">
+      Need a Smile?
+      <span class="subtext">Tap for a surprise</span>
+    </button>
 
     <div class="note">Love you, Big! — Jack</div>
   </div>
 
+  <!-- Surprise Pop-Up Modal -->
+  <div id="surprise-modal" class="surprise-modal" onclick="closeSurprise(event)">
+    <div class="surprise-box">
+      <img id="surprise-loading" class="loading-gif" src="loading.gif" alt="Loading..." />
+      <img id="surprise-img" class="surprise-img" src="" alt="Surprise" />
+      <p id="surprise-text"></p>
+      <div class="surprise-actions">
+        <button type="button" class="surprise-action-btn btn-another" onclick="showSurprise()">Another one</button>
+        <button type="button" class="surprise-action-btn btn-close" onclick="closeSurprise()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const rosaryByDay = {
-      0: { name: "Glorious Mysteries", url: "https://hallow.app.link/m70hjbuX38b" },
-      1: { name: "Joyful Mysteries",   url: "https://hallow.app.link/dFmJUdEX38b" },
-      2: { name: "Sorrowful Mysteries",url: "https://hallow.app.link/q1DQYGFX38b" },
-      3: { name: "Glorious Mysteries", url: "https://hallow.app.link/vjyC0TGX38b" },
-      4: { name: "Luminous Mysteries", url: "https://hallow.app.link/kVECTUHX38b" },
-      5: { name: "Sorrowful Mysteries",url: "https://hallow.app.link/Ye6ZAQIX38b" },
-      6: { name: "Joyful Mysteries",   url: "https://hallow.app.link/ES7YkjKX38b" }
+      0: { name: "Glorious Mysteries",  url: "https://hallow.app.link/m70hjbuX38b" },
+      1: { name: "Joyful Mysteries",    url: "https://hallow.app.link/dFmJUdEX38b" },
+      2: { name: "Sorrowful Mysteries", url: "https://hallow.app.link/q1DQYGFX38b" },
+      3: { name: "Glorious Mysteries",  url: "https://hallow.app.link/vjyC0TGX38b" },
+      4: { name: "Luminous Mysteries",  url: "https://hallow.app.link/kVECTUHX38b" },
+      5: { name: "Sorrowful Mysteries", url: "https://hallow.app.link/Ye6ZAQIX38b" },
+      6: { name: "Joyful Mysteries",    url: "https://hallow.app.link/ES7YkjKX38b" }
     };
 
     const now = new Date();
-    // Build today's date as YYYY-MM-DD in her local time zone
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
     document.getElementById('gospel-btn').href =
       `https://www.dynamiccatholic.com/daily-gospel-reflection?date=${year}-${month}-${day}`;
+
     const options = { weekday: 'long', month: 'long', day: 'numeric' };
     document.getElementById('today-date').textContent = now.toLocaleDateString('en-US', options);
 
@@ -166,18 +249,77 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Extra nudge for iOS Safari autoplay
+    // Extra nudge for iOS Safari autoplay + smooth fade loop
     const vid = document.getElementById('bg-video');
-vid.muted = true;
-vid.play().catch(() => {});
+    vid.muted = true;
+    vid.play().catch(() => {});
 
-vid.addEventListener('timeupdate', () => {
-  if (vid.duration && vid.currentTime > vid.duration - 0.6) {
-    vid.style.opacity = '0';
-  } else if (vid.currentTime < 0.6) {
-    vid.style.opacity = '1';
-  }
-});
+    vid.addEventListener('timeupdate', () => {
+      if (vid.duration && vid.currentTime > vid.duration - 0.6) {
+        vid.style.opacity = '0';
+      } else if (vid.currentTime < 0.6) {
+        vid.style.opacity = '1';
+      }
+    });
+
+    // Random Surprise Images (IMG_1769.jpeg through IMG_1809.jpeg in the same folder)
+    const surprises = [];
+    for (let i = 1769; i <= 1809; i++) {
+      surprises.push(`IMG_${i}.jpeg`);
+    }
+
+    let lastSurpriseIndex = -1;
+    let surpriseTimer = null;
+
+    function showSurprise() {
+      const modal = document.getElementById('surprise-modal');
+      const loadingEl = document.getElementById('surprise-loading');
+      const imgEl = document.getElementById('surprise-img');
+      const textEl = document.getElementById('surprise-text');
+
+      let idx = Math.floor(Math.random() * surprises.length);
+      if (surprises.length > 1 && idx === lastSurpriseIndex) {
+        idx = (idx + 1) % surprises.length;
+      }
+      lastSurpriseIndex = idx;
+
+      modal.classList.add('open');
+      imgEl.style.display = 'none';
+      textEl.style.display = 'none';
+      loadingEl.style.display = 'block';
+
+      clearTimeout(surpriseTimer);
+
+      const nextSrc = surprises[idx];
+      const tempImg = new Image();
+      const startTime = Date.now();
+
+      tempImg.onload = () => {
+        const elapsed = Date.now() - startTime;
+        const remaining = Math.max(0, 1200 - elapsed);
+
+        surpriseTimer = setTimeout(() => {
+          loadingEl.style.display = 'none';
+          imgEl.src = nextSrc;
+          imgEl.style.display = 'block';
+        }, remaining);
+      };
+
+      tempImg.onerror = () => {
+        loadingEl.style.display = 'none';
+        textEl.textContent = "Couldn't load that photo—tap 'Another one'!";
+        textEl.style.display = 'block';
+      };
+
+      tempImg.src = nextSrc;
+    }
+
+    function closeSurprise(event) {
+      if (!event || event.target.id === 'surprise-modal') {
+        clearTimeout(surpriseTimer);
+        document.getElementById('surprise-modal').classList.remove('open');
+      }
+    }
   </script>
 </body>
 </html>
