@@ -24,6 +24,16 @@
       background-color: #d8d5c9;
       overflow-x: hidden;
     }
+    /* Layer -1: Captured still frame from the video so transitions & top bar match the exact texture */
+    #bg-snapshot {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+      pointer-events: none;
+    }
     /* Layer 0: Full-screen background video */
     #bg-video {
       position: fixed;
@@ -44,22 +54,22 @@
       pointer-events: none;
     }
 
-    /* Subtle streak & daily chicken heart counters at the TOP */
+    /* Subtle streak & daily chicken heart counters pushed down clear of the iOS status bar blur */
     .stats-pill {
       position: fixed;
-      top: calc(env(safe-area-inset-top, 12px) + 12px);
+      top: calc(env(safe-area-inset-top, 12px) + 28px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 5;
-      background: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.52);
       color: #2c2a29;
-      border: 1px solid rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.8);
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 0.8rem;
+      padding: 5px 13px;
+      font-size: 0.78rem;
       font-weight: 600;
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
@@ -67,13 +77,13 @@
       white-space: nowrap;
     }
 
-    /* Layer 2: Your greeting and buttons on top with soft fade-in */
+    /* Layer 2: Condensed greeting & buttons to leave plenty of room for the chicken */
     .card {
       position: relative;
       z-index: 2;
       max-width: 440px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 12px) + 64px) 18px 180px;
+      padding: calc(env(safe-area-inset-top, 12px) + 74px) 18px 150px;
       opacity: 0;
       animation: fadeInUp 0.8s ease forwards;
     }
@@ -88,34 +98,34 @@
       }
     }
     .greeting {
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       text-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
     .date-text {
-      font-size: 1rem;
+      font-size: 0.95rem;
       color: rgba(255, 255, 255, 0.92);
-      margin-bottom: 24px;
+      margin-bottom: 16px;
       text-shadow: 0 1px 6px rgba(0,0,0,0.4);
     }
     .section-label {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: rgba(255, 255, 255, 0.88);
-      margin: 22px 0 10px;
+      margin: 14px 0 8px;
       font-weight: 600;
       text-shadow: 0 1px 4px rgba(0,0,0,0.4);
     }
     .btn {
       display: block;
       width: 100%;
-      padding: 18px 20px;
-      margin-bottom: 14px;
-      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      border-radius: 15px;
       text-decoration: none;
-      font-size: 1.2rem;
+      font-size: 1.12rem;
       font-weight: 600;
       box-shadow: 0 4px 14px rgba(0,0,0,0.2);
       transition: transform 0.1s ease, box-shadow 0.4s ease;
@@ -135,40 +145,40 @@
     }
     .subtext {
       display: block;
-      font-size: 0.9rem;
+      font-size: 0.84rem;
       font-weight: 400;
       opacity: 0.85;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
-    /* Compact Verse of the Day card pinned neatly at the BOTTOM with Liturgical Glow */
+    /* Compact Verse of the Day card pinned to the VERY bottom of the screen */
     .votd-box {
       position: fixed;
-      bottom: calc(env(safe-area-inset-bottom, 10px) + 12px);
+      bottom: max(env(safe-area-inset-bottom, 6px), 8px);
       left: 50%;
       transform: translateX(-50%);
-      width: calc(100% - 36px);
-      max-width: 404px;
+      width: calc(100% - 32px);
+      max-width: 408px;
       z-index: 5;
-      background: rgba(255, 255, 255, 0.52);
+      background: rgba(255, 255, 255, 0.54);
       color: #2c2a29;
       border: 1px solid rgba(255,255,255,0.88);
-      border-radius: 14px;
-      padding: 10px 14px;
+      border-radius: 13px;
+      padding: 8px 12px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.16);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
       transition: box-shadow 0.4s ease, border-color 0.4s ease;
     }
     .votd-text {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-style: italic;
-      line-height: 1.35;
-      margin: 0 0 3px;
+      line-height: 1.3;
+      margin: 0 0 2px;
       font-weight: 500;
     }
     .votd-ref {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.03em;
       color: #2d6a4f;
@@ -188,10 +198,10 @@
       border-color: rgba(180, 230, 198, 0.95);
     }
 
-    /* Hopping chicken lowered right above the compact Verse of the Day */
+    /* Hopping chicken lowered right above the bottom Verse of the Day */
     .chicken-wrap {
       position: fixed;
-      bottom: calc(env(safe-area-inset-bottom, 10px) + 92px);
+      bottom: calc(max(env(safe-area-inset-bottom, 6px), 8px) + 64px);
       left: 0;
       width: 48px;
       height: 48px;
@@ -205,10 +215,9 @@
       transform: translateX(-120px);
       will-change: transform;
     }
-    /* Absolute positioning prevents bubble width changes from shifting the chicken */
     .chicken-bubble {
       position: absolute;
-      bottom: 54px;
+      bottom: 52px;
       left: 50%;
       transform: translateX(-50%) translateY(4px) scale(0.92);
       background: rgba(255, 255, 255, 0.94);
@@ -375,7 +384,9 @@
   </style>
 </head>
 <body>
-  <video id="bg-video" autoplay muted playsinline preload="auto">
+  <!-- Captured still frame from background.mp4 for seamless transitions -->
+  <canvas id="bg-snapshot"></canvas>
+  <video id="bg-video" autoplay muted playsinline preload="auto" crossorigin="anonymous">
     <source src="background.mp4" type="video/mp4" />
   </video>
   <div class="overlay"></div>
@@ -420,7 +431,7 @@
     <div id="chicken-emoji" class="chicken-emoji">🐔</div>
   </div>
 
-  <!-- Compact Live Verse of the Day at the BOTTOM with Liturgical Glow -->
+  <!-- Compact Live Verse of the Day at the VERY BOTTOM with Liturgical Glow -->
   <div id="votd-box" class="votd-box">
     <p class="votd-text" id="votd-text">“The Lord is my shepherd; I shall not want.”</p>
     <p class="votd-ref" id="votd-ref">Psalm 23:1</p>
@@ -693,8 +704,10 @@
       greetingEl.innerHTML = "Good morning,<br>Big Mama! ☕";
     } else if (hour >= 12 && hour < 17) {
       greetingEl.innerHTML = "Good afternoon,<br>Big Mama! ☀️";
-    } else {
+    } else if (hour >= 17 && hour < 20) {
       greetingEl.innerHTML = "Good evening,<br>Big Mama! 🌙";
+    } else {
+      greetingEl.innerHTML = "Good night,<br>Big Mama! 😴";
     }
 
     const month = String(monthNum).padStart(2, '0');
@@ -709,10 +722,25 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Background video smooth fade restart without cutting off the beginning
+    // Background video with seamless snapshot canvas behind it so transitions match the exact texture
     const vid = document.getElementById('bg-video');
+    const snapCanvas = document.getElementById('bg-snapshot');
+    const snapCtx = snapCanvas.getContext('2d');
+    let snapshotCaptured = false;
+
     vid.muted = true;
     vid.loop = false;
+
+    function captureSnapshot() {
+      if (snapshotCaptured || vid.videoWidth === 0) return;
+      snapCanvas.width = vid.videoWidth;
+      snapCanvas.height = vid.videoHeight;
+      snapCtx.drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
+      snapshotCaptured = true;
+    }
+
+    vid.addEventListener('loadeddata', captureSnapshot);
+    vid.addEventListener('playing', captureSnapshot);
 
     function playBgVideoOnce() {
       vid.style.opacity = '0';
