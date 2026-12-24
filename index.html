@@ -17,7 +17,12 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100dvh;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #ffffff;
       text-align: center;
@@ -26,9 +31,8 @@
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
-      overflow-x: hidden;
     }
-    /* Layer 0: Full-screen background video */
+    /* Layer 0: Full-screen background video (zero blur) */
     #bg-video {
       position: fixed;
       inset: 0;
@@ -38,15 +42,21 @@
       z-index: 0;
       pointer-events: none;
       opacity: 0;
+      filter: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
       transition: opacity 0.9s ease;
     }
-    /* Layer 1: Soft dark overlay so text & buttons stay easy to read */
+    /* Layer 1: Soft dark overlay (zero blur) */
     .overlay {
       position: fixed;
       inset: 0;
       background: rgba(20, 22, 28, 0.15);
       z-index: 1;
       pointer-events: none;
+      filter: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     /* Subtle streak & daily chicken heart counters pushed down clear of the iOS status bar */
@@ -468,7 +478,7 @@
     <div id="chicken-emoji" class="chicken-emoji">🐔</div>
   </div>
 
-  <!-- Compact Translucent Live Verse of the Day at the VERY BOTTOM with Liturgical Glow -->
+  <!-- Compact Translucent Daily Verse at the VERY BOTTOM with Liturgical Glow -->
   <div id="votd-box" class="votd-box">
     <p class="votd-text" id="votd-text">“The Lord is my shepherd; I shall not want.”</p>
     <p class="votd-ref" id="votd-ref">Psalm 23:1</p>
@@ -514,6 +524,40 @@
       6: { name: "Joyful Mysteries",    url: "https://hallow.app.link/ES7YkjKX38b" }
     };
 
+    // Offline fallback verses in case there's no internet connection
+    const dailyVerses = [
+      { text: "The Lord is my shepherd; I shall not want.", ref: "Psalm 23:1" },
+      { text: "I can do all things through him who strengthens me.", ref: "Philippians 4:13" },
+      { text: "This is the day the Lord has made; let us rejoice and be glad in it.", ref: "Psalm 118:24" },
+      { text: "Be strong and courageous. Do not be afraid; do not be discouraged.", ref: "Joshua 1:9" },
+      { text: "Trust in the Lord with all your heart, and do not rely on your own insight.", ref: "Proverbs 3:5" },
+      { text: "The steadfast love of the Lord never ceases; his mercies never come to an end.", ref: "Lamentations 3:22" },
+      { text: "Cast all your anxieties on him, because he cares for you.", ref: "1 Peter 5:7" },
+      { text: "Let all that you do be done in love.", ref: "1 Corinthians 16:14" },
+      { text: "The joy of the Lord is your strength.", ref: "Nehemiah 8:10" },
+      { text: "Be still, and know that I am God.", ref: "Psalm 46:10" },
+      { text: "With God all things are possible.", ref: "Matthew 19:26" },
+      { text: "The Lord bless you and keep you.", ref: "Numbers 6:24" },
+      { text: "Rejoice in hope, be patient in tribulation, be constant in prayer.", ref: "Romans 12:12" },
+      { text: "Love is patient and kind; love does not envy or boast.", ref: "1 Corinthians 13:4" },
+      { text: "We walk by faith, not by sight.", ref: "2 Corinthians 5:7" },
+      { text: "Come to me, all who labor and are heavy laden, and I will give you rest.", ref: "Matthew 11:28" },
+      { text: "Give thanks to the Lord, for he is good; his steadfast love endures forever.", ref: "Psalm 107:1" },
+      { text: "Peace I leave with you; my peace I give to you.", ref: "John 14:27" },
+      { text: "Serve one another humbly in love.", ref: "Galatians 5:13" },
+      { text: "For I know the plans I have for you, declares the Lord, plans for welfare and not for evil.", ref: "Jeremiah 29:11" },
+      { text: "The light shines in the darkness, and the darkness has not overcome it.", ref: "John 1:5" },
+      { text: "Pray without ceasing.", ref: "1 Thessalonians 5:17" },
+      { text: "Ask, and it will be given to you; seek, and you will find.", ref: "Matthew 7:7" },
+      { text: "Blessed are the peacemakers, for they shall be called sons of God.", ref: "Matthew 5:9" },
+      { text: "Do not be anxious about anything, but in everything by prayer present your requests to God.", ref: "Philippians 4:6" },
+      { text: "My grace is sufficient for you, for my power is made perfect in weakness.", ref: "2 Corinthians 12:9" },
+      { text: "The Lord is my light and my salvation; whom shall I fear?", ref: "Psalm 27:1" },
+      { text: "Above all, keep loving one another earnestly, since love covers a multitude of sins.", ref: "1 Peter 4:8" },
+      { text: "Wait for the Lord; be strong, and let your heart take courage.", ref: "Psalm 27:14" },
+      { text: "Every good gift and every perfect gift is from above.", ref: "James 1:17" }
+    ];
+
     // Auto-calculate Western Easter Sunday (month 1-12, day 1-31) for any year
     function getEasterDate(y) {
       const a = y % 19;
@@ -537,37 +581,64 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    let lastLoadedVerseDate = '';
+    function getDayOfYear(d) {
+      const start = new Date(d.getFullYear(), 0, 0);
+      const diff = d - start;
+      return Math.floor(diff / 86400000);
+    }
+
     let todayKey = '';
     let heartCount = 0;
 
-    function loadVerseOfTheDay(dateKey) {
-      lastLoadedVerseDate = dateKey;
-      fetch(`https://beta.ourmanna.com/api/v1/get?format=json&t=${Date.now()}`, { cache: 'no-store' })
+    function loadDailyVerse(now) {
+      const dateKey = getDateKey(now);
+      const savedDate = localStorage.getItem('bm_verse_date');
+      const savedText = localStorage.getItem('bm_verse_text');
+      const savedRef = localStorage.getItem('bm_verse_ref');
+
+      // Already picked today's verse — keep it consistent all day
+      if (savedDate === dateKey && savedText && savedRef) {
+        document.getElementById('votd-text').textContent = `“${savedText}”`;
+        document.getElementById('votd-ref').textContent = savedRef;
+        return;
+      }
+
+      // New day (right at midnight local time) — fetch a fresh verse from Psalms, Proverbs, Gospels & Epistles
+      fetch(`https://bible-api.com/data/web/random/PSA,PRO,MAT,MRK,LUK,JHN,ROM,PHP,1CO,EPH,1JN?t=${Date.now()}`, { cache: 'no-store' })
         .then(res => res.json())
         .then(data => {
-          const verse = data && data.verse && data.verse.details;
-          if (verse && verse.text && verse.reference) {
-            document.getElementById('votd-text').textContent = `“${verse.text.trim()}”`;
-            document.getElementById('votd-ref').textContent = verse.reference;
+          const v = data && data.random_verse;
+          if (v && v.text && v.book && v.chapter && v.verse) {
+            const cleanText = v.text.trim();
+            const ref = `${v.book} ${v.chapter}:${v.verse}`;
+            localStorage.setItem('bm_verse_date', dateKey);
+            localStorage.setItem('bm_verse_text', cleanText);
+            localStorage.setItem('bm_verse_ref', ref);
+            document.getElementById('votd-text').textContent = `“${cleanText}”`;
+            document.getElementById('votd-ref').textContent = ref;
           }
         })
         .catch(() => {
-          // Keeps the built-in Psalm 23:1 fallback if offline
+          // Offline fallback: use the built-in rotating list
+          const dayIndex = getDayOfYear(now) % dailyVerses.length;
+          const verse = dailyVerses[dayIndex];
+          document.getElementById('votd-text').textContent = `“${verse.text}”`;
+          document.getElementById('votd-ref').textContent = verse.ref;
         });
     }
 
-    function updateDailyContent(forceVerseRefresh) {
+    function updateDailyContent() {
       const now = new Date();
       const year = now.getFullYear();
       const monthNum = now.getMonth() + 1;
       const dayNum = now.getDate();
       const hour = now.getHours();
-      const newKey = getDateKey(now);
-      const isNewDay = newKey !== todayKey;
-      todayKey = newKey;
+      todayKey = getDateKey(now);
 
       const easter = getEasterDate(year);
+
+      // Update Daily Verse (locked per local date via localStorage)
+      loadDailyVerse(now);
 
       // Liturgical Season Theme Colors (Verse Glow + Reference + Rosary Button)
       const votdBox = document.getElementById('votd-box');
@@ -652,19 +723,14 @@
         localStorage.setItem('bm_hearts_count', '0');
       }
       document.getElementById('heart-counter').textContent = `❤️ ${heartCount} today`;
-
-      // Always fetch a fresh Verse of the Day if it's a new day or forced on wake-up
-      if (forceVerseRefresh || isNewDay || lastLoadedVerseDate !== todayKey) {
-        loadVerseOfTheDay(todayKey);
-      }
     }
 
     // Run immediately on load, whenever returning to the app, and check every minute
-    updateDailyContent(true);
+    updateDailyContent();
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) updateDailyContent(true);
+      if (!document.hidden) updateDailyContent();
     });
-    setInterval(() => updateDailyContent(false), 60000);
+    setInterval(updateDailyContent, 60000);
 
     function incrementHeartCounter() {
       heartCount += 1;
@@ -679,7 +745,7 @@
     let chickenTimer = null;
     let bubbleRAF = null;
 
-    // Chicken tap: alternates ALL hearts / ALL eggs on every tap; finishes current flip before starting a new one
+    // Chicken tap: alternates 27 hearts / 27 eggs; resets to hearts on every new crossing
     let nextTapIsEggs = false;
     let isChickenDancing = false;
 
@@ -707,7 +773,7 @@
       const originX = rect.left + rect.width / 2;
       const originY = rect.top + rect.height / 2;
 
-      const count = isEggs ? 38 : 26;
+      const count = 27; // Always 27 hearts or 27 eggs!
       const symbol = isEggs ? '🥚' : '❤️';
       for (let i = 0; i < count; i++) {
         const p = document.createElement('span');
@@ -785,6 +851,9 @@
         scheduleChicken(1000);
         return;
       }
+
+      // First tap of every new crossing starts with hearts
+      nextTapIsEggs = false;
 
       const phrase = chickenPhrases[Math.floor(Math.random() * chickenPhrases.length)];
       chickenBubble.textContent = phrase;
