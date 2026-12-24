@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Daily Prayer" />
-  <!-- Placeholder for the auto-generated cross Home Screen icon -->
-  <link id="apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <!-- Custom Home Screen Icon: upload your square image to the same folder as "icon.png" -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -500,20 +500,6 @@
   </div>
 
   <script>
-    // Generate a crisp 180x180 cross Home Screen icon on the fly
-    (function createCrossIcon() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 180;
-      canvas.height = 180;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#2d6a4f';
-      ctx.fillRect(0, 0, 180, 180);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(80, 32, 20, 116);
-      ctx.fillRect(46, 62, 88, 20);
-      document.getElementById('apple-icon').href = canvas.toDataURL('image/png');
-    })();
-
     const rosaryByDay = {
       0: { name: "Glorious Mysteries",  url: "https://hallow.app.link/m70hjbuX38b" },
       1: { name: "Joyful Mysteries",    url: "https://hallow.app.link/dFmJUdEX38b" },
@@ -596,30 +582,49 @@
       const savedText = localStorage.getItem('bm_verse_text');
       const savedRef = localStorage.getItem('bm_verse_ref');
 
-      // Already picked today's verse — keep it consistent all day
+      // Already fetched today's verse from Bible.com — keep it consistent all day
       if (savedDate === dateKey && savedText && savedRef) {
         document.getElementById('votd-text').textContent = `“${savedText}”`;
         document.getElementById('votd-ref').textContent = savedRef;
         return;
       }
 
-      // New day (right at midnight local time) — fetch a fresh verse from Psalms, Proverbs, Gospels & Epistles
-      fetch(`https://bible-api.com/data/web/random/PSA,PRO,MAT,MRK,LUK,JHN,ROM,PHP,1CO,EPH,1JN?t=${Date.now()}`, { cache: 'no-store' })
-        .then(res => res.json())
-        .then(data => {
-          const v = data && data.random_verse;
-          if (v && v.text && v.book && v.chapter && v.verse) {
-            const cleanText = v.text.trim();
-            const ref = `${v.book} ${v.chapter}:${v.verse}`;
+      // Fetch Bible.com's Verse of the Day page via a CORS proxy and parse its metadata
+      const targetUrl = encodeURIComponent(`https://www.bible.com/verse-of-the-day?t=${Date.now()}`);
+      fetch(`https://api.allorigins.win/raw?url=${targetUrl}`, { cache: 'no-store' })
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+          const ogDesc = doc.querySelector('meta[property="og:description"]')?.getAttribute('content') || '';
+          const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || '';
+
+          let verseText = '';
+          let verseRef = '';
+
+          // Bible.com formats og:title like "Psalm 23:1 - Verse of the Day"
+          const titleRefMatch = ogTitle.match(/^(.+?)\s*[-–|]\s*Verse of the Day/i);
+          if (titleRefMatch) {
+            verseRef = titleRefMatch[1].trim();
+          }
+
+          // Clean up the verse text from og:description
+          if (ogDesc) {
+            verseText = ogDesc.replace(/^["“]|["”]$/g, '').trim();
+          }
+
+          if (verseText && verseRef) {
             localStorage.setItem('bm_verse_date', dateKey);
-            localStorage.setItem('bm_verse_text', cleanText);
-            localStorage.setItem('bm_verse_ref', ref);
-            document.getElementById('votd-text').textContent = `“${cleanText}”`;
-            document.getElementById('votd-ref').textContent = ref;
+            localStorage.setItem('bm_verse_text', verseText);
+            localStorage.setItem('bm_verse_ref', verseRef);
+            document.getElementById('votd-text').textContent = `“${verseText}”`;
+            document.getElementById('votd-ref').textContent = verseRef;
+          } else {
+            throw new Error('Could not parse Bible.com verse');
           }
         })
         .catch(() => {
-          // Offline fallback: use the built-in rotating list
+          // Offline / proxy fallback: use the built-in rotating list
           const dayIndex = getDayOfYear(now) % dailyVerses.length;
           const verse = dailyVerses[dayIndex];
           document.getElementById('votd-text').textContent = `“${verse.text}”`;
