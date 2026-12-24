@@ -270,7 +270,7 @@
       0%, 100% { margin-bottom: 0; }
       50%      { margin-bottom: 12px; }
     }
-    /* Double-tap chicken dance animation */
+    /* Flip / dance animation on egg taps */
     .chicken-emoji.dance {
       animation: chickenDance 0.65s ease-in-out;
     }
@@ -607,7 +607,7 @@
       } else if (monthNum === easter.month && dayNum === easter.day) {
         greetingEl.innerHTML = "Happy Easter,<br>Big Mama! ✝️🌷";
       } else if (hour >= 0 && hour < 5) {
-        greetingEl.innerHTML = "Go to bed<br>Big Mama! 😴";
+        greetingEl.innerHTML = "Go to bed,<br>Big Mama! 😴";
       } else if (hour >= 5 && hour < 12) {
         greetingEl.innerHTML = "Good morning,<br>Big Mama! ☕";
       } else if (hour >= 12 && hour < 17) {
@@ -679,25 +679,27 @@
     let chickenTimer = null;
     let bubbleRAF = null;
 
-    // Chicken tap: ALL hearts on single tap, ALL eggs on quick second tap!
-    let lastChickenTap = 0;
-    function handleChickenTap(event) {
-      const tapNow = Date.now();
-      const isDoubleTap = (tapNow - lastChickenTap) < 350;
-      lastChickenTap = tapNow;
+    // Chicken tap: alternates ALL hearts / ALL eggs on every tap; finishes current flip before starting a new one
+    let nextTapIsEggs = false;
+    let isChickenDancing = false;
 
+    function handleChickenTap(event) {
       incrementHeartCounter();
 
-      if (isDoubleTap) {
+      const isEggs = nextTapIsEggs;
+      nextTapIsEggs = !nextTapIsEggs;
+
+      if (isEggs && !isChickenDancing) {
         const emojiEl = document.getElementById('chicken-emoji');
-        emojiEl.classList.remove('dance');
-        void emojiEl.offsetWidth;
+        isChickenDancing = true;
         emojiEl.classList.add('dance');
-        setTimeout(() => emojiEl.classList.remove('dance'), 660);
-        burstParticles(event, true);
-      } else {
-        burstParticles(event, false);
+        setTimeout(() => {
+          emojiEl.classList.remove('dance');
+          isChickenDancing = false;
+        }, 660);
       }
+
+      burstParticles(event, isEggs);
     }
 
     function burstParticles(event, isEggs) {
@@ -739,7 +741,7 @@
     const chickenBubble = document.getElementById('chicken-bubble');
     const chickenPhrases = [
       "I love you!",
-      "What's up Big!",
+      "What's up, Big!",
       "bok-bok-bok-bokaaah",
       "Thinking of you!",
       "Have a big day!",
@@ -881,6 +883,15 @@
     let lastSurpriseIndex = -1;
     let surpriseTimer = null;
 
+    function resetSurpriseImage() {
+      const imgEl = document.getElementById('surprise-img');
+      imgEl.style.transition = 'none';
+      imgEl.classList.remove('fade-in');
+      imgEl.src = '';
+      void imgEl.offsetWidth;
+      imgEl.style.transition = '';
+    }
+
     function showSurprise() {
       const modal = document.getElementById('surprise-modal');
       const loadingEl = document.getElementById('surprise-loading');
@@ -895,10 +906,12 @@
 
       clearTimeout(surpriseTimer);
 
-      modal.classList.add('open');
-      imgEl.classList.remove('fade-in');
+      // Instantly clear previous image so it never flashes on reopen
+      resetSurpriseImage();
       textEl.classList.remove('show');
       textEl.textContent = '';
+
+      modal.classList.add('open');
 
       // Fade in the loading GIF inside the fixed-size stage
       loadingEl.classList.remove('fade-out', 'show');
@@ -945,6 +958,7 @@
       if (!event || event.target.id === 'surprise-modal') {
         clearTimeout(surpriseTimer);
         document.getElementById('surprise-modal').classList.remove('open');
+        resetSurpriseImage();
       }
     }
   </script>
