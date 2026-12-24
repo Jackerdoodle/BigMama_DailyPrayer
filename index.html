@@ -10,19 +10,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Daily Prayer" />
-  <!-- Custom Home Screen Icon: upload your square image to the same folder as "icon.png" -->
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <!-- Custom Home Screen Icon: make sure your file in GitHub is named "icon.jpeg" -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.jpeg?v=2" />
+  <link rel="icon" type="image/jpeg" href="icon.jpeg?v=2" />
   <style>
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      overscroll-behavior: none;
+      min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #ffffff;
       text-align: center;
@@ -31,6 +27,7 @@
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
+      overflow-x: hidden;
     }
     /* Layer 0: Full-screen background video (zero blur) */
     #bg-video {
@@ -156,7 +153,7 @@
       margin-top: 2px;
     }
 
-    /* Compact translucent Verse of the Day card pinned to the VERY bottom */
+    /* Compact translucent Daily Verse card pinned to the VERY bottom */
     .votd-box {
       position: fixed;
       bottom: max(env(safe-area-inset-bottom, 6px), 8px);
@@ -510,7 +507,7 @@
       6: { name: "Joyful Mysteries",    url: "https://hallow.app.link/ES7YkjKX38b" }
     };
 
-    // Offline fallback verses in case there's no internet connection
+    // Deterministic daily verse list — exactly one verse per calendar day, switches at midnight
     const dailyVerses = [
       { text: "The Lord is my shepherd; I shall not want.", ref: "Psalm 23:1" },
       { text: "I can do all things through him who strengthens me.", ref: "Philippians 4:13" },
@@ -577,59 +574,10 @@
     let heartCount = 0;
 
     function loadDailyVerse(now) {
-      const dateKey = getDateKey(now);
-      const savedDate = localStorage.getItem('bm_verse_date');
-      const savedText = localStorage.getItem('bm_verse_text');
-      const savedRef = localStorage.getItem('bm_verse_ref');
-
-      // Already fetched today's verse from Bible.com — keep it consistent all day
-      if (savedDate === dateKey && savedText && savedRef) {
-        document.getElementById('votd-text').textContent = `“${savedText}”`;
-        document.getElementById('votd-ref').textContent = savedRef;
-        return;
-      }
-
-      // Fetch Bible.com's Verse of the Day page via a CORS proxy and parse its metadata
-      const targetUrl = encodeURIComponent(`https://www.bible.com/verse-of-the-day?t=${Date.now()}`);
-      fetch(`https://api.allorigins.win/raw?url=${targetUrl}`, { cache: 'no-store' })
-        .then(res => res.text())
-        .then(html => {
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(html, 'text/html');
-          const ogDesc = doc.querySelector('meta[property="og:description"]')?.getAttribute('content') || '';
-          const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || '';
-
-          let verseText = '';
-          let verseRef = '';
-
-          // Bible.com formats og:title like "Psalm 23:1 - Verse of the Day"
-          const titleRefMatch = ogTitle.match(/^(.+?)\s*[-–|]\s*Verse of the Day/i);
-          if (titleRefMatch) {
-            verseRef = titleRefMatch[1].trim();
-          }
-
-          // Clean up the verse text from og:description
-          if (ogDesc) {
-            verseText = ogDesc.replace(/^["“]|["”]$/g, '').trim();
-          }
-
-          if (verseText && verseRef) {
-            localStorage.setItem('bm_verse_date', dateKey);
-            localStorage.setItem('bm_verse_text', verseText);
-            localStorage.setItem('bm_verse_ref', verseRef);
-            document.getElementById('votd-text').textContent = `“${verseText}”`;
-            document.getElementById('votd-ref').textContent = verseRef;
-          } else {
-            throw new Error('Could not parse Bible.com verse');
-          }
-        })
-        .catch(() => {
-          // Offline / proxy fallback: use the built-in rotating list
-          const dayIndex = getDayOfYear(now) % dailyVerses.length;
-          const verse = dailyVerses[dayIndex];
-          document.getElementById('votd-text').textContent = `“${verse.text}”`;
-          document.getElementById('votd-ref').textContent = verse.ref;
-        });
+      const dayIndex = getDayOfYear(now) % dailyVerses.length;
+      const verse = dailyVerses[dayIndex];
+      document.getElementById('votd-text').textContent = `“${verse.text}”`;
+      document.getElementById('votd-ref').textContent = verse.ref;
     }
 
     function updateDailyContent() {
@@ -642,7 +590,7 @@
 
       const easter = getEasterDate(year);
 
-      // Update Daily Verse (locked per local date via localStorage)
+      // Update Daily Verse (strictly one verse per local date)
       loadDailyVerse(now);
 
       // Liturgical Season Theme Colors (Verse Glow + Reference + Rosary Button)
@@ -778,7 +726,7 @@
       const originX = rect.left + rect.width / 2;
       const originY = rect.top + rect.height / 2;
 
-      const count = 27; // Always 27 hearts or 27 eggs!
+      const count = 27; // Always 27 hearts or 27 eggs
       const symbol = isEggs ? '🥚' : '❤️';
       for (let i = 0; i < count; i++) {
         const p = document.createElement('span');
