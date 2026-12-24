@@ -211,7 +211,7 @@
       border-color: rgba(255, 255, 255, 0.88);
     }
 
-    /* Hopping chicken moved down a smidge (+112px instead of +128px) */
+    /* Hopping chicken */
     .chicken-wrap {
       position: fixed;
       bottom: calc(max(env(safe-area-inset-bottom, 6px), 8px) + 112px);
@@ -646,7 +646,7 @@
       }
     }
 
-    // Chicken crossings (only runs when background video is NOT playing)
+    // Chicken crossings: slower 9.5s stroll, longer 3.8s bubble, 7s pause, never overlaps bg video
     const chickenWrap = document.getElementById('chicken');
     const chickenEmoji = document.getElementById('chicken-emoji');
     const chickenBubble = document.getElementById('chicken-bubble');
@@ -658,12 +658,9 @@
       "Have a big day!",
       "You're the biggest and the bestest!"
     ];
-    const WALK_MS = 7000;
+    const WALK_MS = 9500;
+    const CHICKEN_PAUSE_MS = 7000;
     let goingRight = true;
-
-    function randomChickenPause() {
-      return (5 + Math.random() * 5) * 1000;
-    }
 
     function showMiddleBubble() {
       const phrase = chickenPhrases[Math.floor(Math.random() * chickenPhrases.length)];
@@ -671,7 +668,7 @@
       chickenBubble.classList.add('show');
       setTimeout(() => {
         chickenBubble.classList.remove('show');
-      }, 2400);
+      }, 3800);
     }
 
     function scheduleChicken(delayMs) {
@@ -704,12 +701,12 @@
         chickenWrap.style.transform = 'translateX(-120px)';
       }
 
-      setTimeout(showMiddleBubble, WALK_MS / 2 - 400);
+      setTimeout(showMiddleBubble, WALK_MS / 2 - 1200);
 
       goingRight = !goingRight;
       setTimeout(() => {
         isChickenCrossing = false;
-        scheduleChicken(randomChickenPause());
+        scheduleChicken(CHICKEN_PAUSE_MS);
       }, WALK_MS);
     }
 
@@ -755,7 +752,7 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Background video: gentle 0.9s fade in/out, plays every 30 seconds, waits if chicken is mid-crossing
+    // Background video: gentle 0.9s fade in/out, plays every 17 seconds, waits if chicken is mid-crossing
     const vid = document.getElementById('bg-video');
     vid.muted = true;
     vid.loop = false;
@@ -781,7 +778,7 @@
     }
 
     function scheduleNextBgPlay() {
-      setTimeout(playBgVideoOnce, 30000); // Repeat every 30 seconds
+      setTimeout(playBgVideoOnce, 17000); // Repeat every 17 seconds
     }
 
     vid.addEventListener('ended', () => {
