@@ -507,7 +507,7 @@
       6: { name: "Joyful Mysteries",    url: "https://hallow.app.link/ES7YkjKX38b" }
     };
 
-    // Deterministic daily verse list — exactly one verse per calendar day, switches at midnight
+    // Offline fallback verses in case there's no internet connection
     const dailyVerses = [
       { text: "The Lord is my shepherd; I shall not want.", ref: "Psalm 23:1" },
       { text: "I can do all things through him who strengthens me.", ref: "Philippians 4:13" },
@@ -574,10 +574,42 @@
     let heartCount = 0;
 
     function loadDailyVerse(now) {
-      const dayIndex = getDayOfYear(now) % dailyVerses.length;
-      const verse = dailyVerses[dayIndex];
-      document.getElementById('votd-text').textContent = `“${verse.text}”`;
-      document.getElementById('votd-ref').textContent = verse.ref;
+      const dateKey = getDateKey(now);
+      const savedDate = localStorage.getItem('bm_verse_date');
+      const savedText = localStorage.getItem('bm_verse_text');
+      const savedRef = localStorage.getItem('bm_verse_ref');
+
+      // Keep today's fetched verse locked in for the rest of the day
+      if (savedDate === dateKey && savedText && savedRef) {
+        document.getElementById('votd-text').textContent = `“${savedText}”`;
+        document.getElementById('votd-ref').textContent = savedRef;
+        return;
+      }
+
+      fetch(`https://api.midvash.com/v1/votd?language=en&version=kjv&t=${Date.now()}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(payload => {
+          const item = payload && payload.data ? payload.data : payload;
+          const verseText = (item.text || '').trim();
+          const verseRef = (item.reference || item.ref || '').trim();
+
+          if (verseText && verseRef) {
+            localStorage.setItem('bm_verse_date', dateKey);
+            localStorage.setItem('bm_verse_text', verseText);
+            localStorage.setItem('bm_verse_ref', verseRef);
+            document.getElementById('votd-text').textContent = `“${verseText}”`;
+            document.getElementById('votd-ref').textContent = verseRef;
+          } else {
+            throw new Error('Unexpected response shape');
+          }
+        })
+        .catch(() => {
+          // Offline fallback: uses your built-in rotating list
+          const dayIndex = getDayOfYear(now) % dailyVerses.length;
+          const verse = dailyVerses[dayIndex];
+          document.getElementById('votd-text').textContent = `“${verse.text}”`;
+          document.getElementById('votd-ref').textContent = verse.ref;
+        });
     }
 
     function updateDailyContent() {
@@ -590,7 +622,7 @@
 
       const easter = getEasterDate(year);
 
-      // Update Daily Verse (strictly one verse per local date)
+      // Update Daily Verse (locked per local date via localStorage)
       loadDailyVerse(now);
 
       // Liturgical Season Theme Colors (Verse Glow + Reference + Rosary Button)
