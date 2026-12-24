@@ -304,7 +304,7 @@
       }
     }
 
-    /* Pop-up modal for the Surprise Button with gentle transitions */
+    /* Pop-up modal for the Surprise Button with gentle crossfade */
     .surprise-modal {
       display: flex;
       position: fixed;
@@ -339,12 +339,24 @@
     .surprise-modal.open .surprise-box {
       transform: scale(1) translateY(0);
     }
+    /* Fixed-size stage keeps the modal box from jumping between the GIF and the photo */
+    .surprise-stage {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #f5f3ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     .loading-gif {
+      position: absolute;
       width: 140px;
       height: 140px;
       object-fit: contain;
-      margin: 12px auto 16px;
-      display: none;
       border-radius: 14px;
       opacity: 0;
       transform: scale(0.92);
@@ -359,29 +371,32 @@
       transform: scale(0.95);
     }
     .surprise-img {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      max-height: 300px;
+      height: 100%;
       object-fit: cover;
       border-radius: 14px;
-      margin-bottom: 14px;
-      display: none;
       opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.85s ease, transform 0.85s ease;
+      transform: scale(0.97);
+      transition: opacity 0.75s ease, transform 0.75s ease;
     }
     .surprise-img.fade-in {
       opacity: 1;
       transform: scale(1);
     }
-    .surprise-box p {
+    .surprise-stage p {
+      position: relative;
+      z-index: 2;
       font-size: 1.1rem;
       line-height: 1.45;
-      margin: 0 0 18px;
+      margin: 0;
+      padding: 0 16px;
       font-weight: 500;
       opacity: 0;
       transition: opacity 0.5s ease;
     }
-    .surprise-box p.show {
+    .surprise-stage p.show {
       opacity: 1;
     }
     .surprise-actions {
@@ -462,9 +477,11 @@
   <!-- Surprise Pop-Up Modal -->
   <div id="surprise-modal" class="surprise-modal" onclick="closeSurprise(event)">
     <div class="surprise-box">
-      <img id="surprise-loading" class="loading-gif" src="loading.gif" alt="Loading..." />
-      <img id="surprise-img" class="surprise-img" src="" alt="Surprise" />
-      <p id="surprise-text"></p>
+      <div class="surprise-stage">
+        <img id="surprise-loading" class="loading-gif" src="loading.gif" alt="Loading..." />
+        <img id="surprise-img" class="surprise-img" src="" alt="Surprise" />
+        <p id="surprise-text"></p>
+      </div>
       <div class="surprise-actions">
         <button type="button" class="surprise-action-btn btn-another" onclick="showSurprise()">Another one</button>
         <button type="button" class="surprise-action-btn btn-close" onclick="closeSurprise()">Close</button>
@@ -683,7 +700,7 @@
       const wrapRect = chickenWrap.getBoundingClientRect();
       const centerX = wrapRect.left + wrapRect.width / 2;
       const halfBubble = (chickenBubble.offsetWidth || 160) / 2;
-      const margin = 12; // Keeps a comfortable cushion from the screen edges
+      const margin = 12;
 
       const fitsCompletely =
         (centerX - halfBubble >= margin) &&
@@ -709,7 +726,6 @@
         return;
       }
 
-      // Pick the phrase before crossing so offsetWidth matches the exact text width
       const phrase = chickenPhrases[Math.floor(Math.random() * chickenPhrases.length)];
       chickenBubble.textContent = phrase;
       chickenBubble.classList.remove('show');
@@ -731,7 +747,6 @@
         chickenWrap.style.transform = 'translateX(-120px)';
       }
 
-      // Live-track the bubble so it never clips at the left or right edge
       cancelAnimationFrame(bubbleRAF);
       bubbleRAF = requestAnimationFrame(trackBubbleVisibility);
 
@@ -800,10 +815,8 @@
       isBgPlaying = true;
       const startPlayback = () => {
         vid.play().then(() => {
-          // Reveal immediately at frame 0 (matching background.jpeg) so the opening isn't missed
           vid.style.transition = 'opacity 0.2s ease';
           vid.style.opacity = '1';
-          // Restore gentle 0.9s transition for the fade-out when it finishes
           setTimeout(() => {
             vid.style.transition = 'opacity 0.9s ease';
           }, 250);
@@ -827,7 +840,7 @@
     }
 
     function scheduleNextBgPlay() {
-      setTimeout(playBgVideoOnce, 17000); // Repeat every 17 seconds
+      setTimeout(playBgVideoOnce, 17000);
     }
 
     vid.addEventListener('ended', () => {
@@ -841,10 +854,9 @@
       }, 950);
     });
 
-    // Play once right when the page loads
     playBgVideoOnce();
 
-    // Random Surprise Images (IMG_1770.jpeg through IMG_1809.jpeg) with gentle fade transitions
+    // Random Surprise Images (IMG_1770.jpeg through IMG_1809.jpeg) with fixed-size stage crossfade
     const surprises = [];
     for (let i = 1770; i <= 1809; i++) {
       surprises.push(`IMG_${i}.jpeg`);
@@ -852,7 +864,6 @@
 
     let lastSurpriseIndex = -1;
     let surpriseTimer = null;
-    let fadeTimer = null;
 
     function showSurprise() {
       const modal = document.getElementById('surprise-modal');
@@ -867,18 +878,15 @@
       lastSurpriseIndex = idx;
 
       clearTimeout(surpriseTimer);
-      clearTimeout(fadeTimer);
 
       modal.classList.add('open');
       imgEl.classList.remove('fade-in');
-      imgEl.style.display = 'none';
       textEl.classList.remove('show');
-      textEl.style.display = 'none';
+      textEl.textContent = '';
 
-      // Gently fade in the loading GIF
+      // Fade in the loading GIF inside the fixed-size stage
       loadingEl.classList.remove('fade-out', 'show');
       loadingEl.src = 'loading.gif?t=' + Date.now();
-      loadingEl.style.display = 'block';
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           loadingEl.classList.add('show');
@@ -894,29 +902,21 @@
         const remaining = Math.max(0, 3860 - elapsed);
 
         surpriseTimer = setTimeout(() => {
-          // Gently fade out the loading GIF
+          imgEl.src = nextSrc;
+          // Crossfade simultaneously: GIF fades out while photo fades in
           loadingEl.classList.remove('show');
           loadingEl.classList.add('fade-out');
-
-          fadeTimer = setTimeout(() => {
-            loadingEl.style.display = 'none';
-            imgEl.src = nextSrc;
-            imgEl.style.display = 'block';
-            // Wait two frames so the browser gently fades & scales in the photo
+          requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                imgEl.classList.add('fade-in');
-              });
+              imgEl.classList.add('fade-in');
             });
-          }, 500);
+          });
         }, remaining);
       };
 
       tempImg.onerror = () => {
         loadingEl.classList.remove('show');
-        loadingEl.style.display = 'none';
         textEl.textContent = "Couldn't load that photo—tap 'Another one'!";
-        textEl.style.display = 'block';
         requestAnimationFrame(() => {
           textEl.classList.add('show');
         });
@@ -928,7 +928,6 @@
     function closeSurprise(event) {
       if (!event || event.target.id === 'surprise-modal') {
         clearTimeout(surpriseTimer);
-        clearTimeout(fadeTimer);
         document.getElementById('surprise-modal').classList.remove('open');
       }
     }
