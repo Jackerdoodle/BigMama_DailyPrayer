@@ -28,7 +28,7 @@
       background-attachment: fixed;
       overflow-x: hidden;
     }
-    /* Layer 0: Full-screen background video with slower, softer fade */
+    /* Layer 0: Full-screen background video */
     #bg-video {
       position: fixed;
       inset: 0;
@@ -243,7 +243,7 @@
       white-space: nowrap;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
       opacity: 0;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      transition: opacity 0.3s ease, transform 0.3s ease;
       pointer-events: none;
     }
     .chicken-bubble::after {
@@ -304,7 +304,7 @@
       }
     }
 
-    /* Pop-up modal for the Surprise Button with smooth fade */
+    /* Pop-up modal for the Surprise Button with gentle transitions */
     .surprise-modal {
       display: flex;
       position: fixed;
@@ -318,7 +318,7 @@
       padding: 20px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.45s ease;
     }
     .surprise-modal.open {
       opacity: 1;
@@ -333,8 +333,8 @@
       width: 100%;
       box-shadow: 0 12px 32px rgba(0,0,0,0.3);
       text-align: center;
-      transform: scale(0.94) translateY(8px);
-      transition: transform 0.35s ease;
+      transform: scale(0.94) translateY(10px);
+      transition: transform 0.45s ease;
     }
     .surprise-modal.open .surprise-box {
       transform: scale(1) translateY(0);
@@ -346,11 +346,17 @@
       margin: 12px auto 16px;
       display: none;
       border-radius: 14px;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .loading-gif.show {
       opacity: 1;
-      transition: opacity 0.4s ease;
+      transform: scale(1);
     }
     .loading-gif.fade-out {
       opacity: 0;
+      transform: scale(0.95);
     }
     .surprise-img {
       width: 100%;
@@ -360,8 +366,8 @@
       margin-bottom: 14px;
       display: none;
       opacity: 0;
-      transform: scale(0.96);
-      transition: opacity 0.6s ease, transform 0.6s ease;
+      transform: scale(0.95);
+      transition: opacity 0.85s ease, transform 0.85s ease;
     }
     .surprise-img.fade-in {
       opacity: 1;
@@ -372,6 +378,11 @@
       line-height: 1.45;
       margin: 0 0 18px;
       font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .surprise-box p.show {
+      opacity: 1;
     }
     .surprise-actions {
       display: flex;
@@ -592,6 +603,7 @@
     let isBgPlaying = false;
     let isChickenCrossing = false;
     let chickenTimer = null;
+    let bubbleRAF = null;
 
     // Chicken tap & double-tap dance
     let lastChickenTap = 0;
@@ -646,7 +658,7 @@
       }
     }
 
-    // Chicken crossings: 7s crossing, longer 4.2s bubble, 7s pause, never overlaps bg video
+    // Chicken crossings: 7s crossing, 7s pause, bubble ONLY shows when 100% on-screen (never cut off)
     const chickenWrap = document.getElementById('chicken');
     const chickenEmoji = document.getElementById('chicken-emoji');
     const chickenBubble = document.getElementById('chicken-bubble');
@@ -662,13 +674,28 @@
     const CHICKEN_PAUSE_MS = 7000;
     let goingRight = true;
 
-    function showMiddleBubble() {
-      const phrase = chickenPhrases[Math.floor(Math.random() * chickenPhrases.length)];
-      chickenBubble.textContent = phrase;
-      chickenBubble.classList.add('show');
-      setTimeout(() => {
+    function trackBubbleVisibility() {
+      if (!isChickenCrossing) {
         chickenBubble.classList.remove('show');
-      }, 4200);
+        return;
+      }
+
+      const wrapRect = chickenWrap.getBoundingClientRect();
+      const centerX = wrapRect.left + wrapRect.width / 2;
+      const halfBubble = (chickenBubble.offsetWidth || 160) / 2;
+      const margin = 12; // Keeps a comfortable cushion from the screen edges
+
+      const fitsCompletely =
+        (centerX - halfBubble >= margin) &&
+        (centerX + halfBubble <= window.innerWidth - margin);
+
+      if (fitsCompletely) {
+        chickenBubble.classList.add('show');
+      } else {
+        chickenBubble.classList.remove('show');
+      }
+
+      bubbleRAF = requestAnimationFrame(trackBubbleVisibility);
     }
 
     function scheduleChicken(delayMs) {
@@ -677,14 +704,17 @@
     }
 
     function runChickenCrossing() {
-      // Wait quietly if the background video is currently playing
       if (isBgPlaying) {
         scheduleChicken(1000);
         return;
       }
 
-      isChickenCrossing = true;
+      // Pick the phrase before crossing so offsetWidth matches the exact text width
+      const phrase = chickenPhrases[Math.floor(Math.random() * chickenPhrases.length)];
+      chickenBubble.textContent = phrase;
       chickenBubble.classList.remove('show');
+
+      isChickenCrossing = true;
       chickenWrap.style.transition = 'none';
 
       if (goingRight) {
@@ -701,12 +731,15 @@
         chickenWrap.style.transform = 'translateX(-120px)';
       }
 
-      // Pop up slightly earlier so the full 4.2s bubble stays centered on the crossing
-      setTimeout(showMiddleBubble, 1750);
+      // Live-track the bubble so it never clips at the left or right edge
+      cancelAnimationFrame(bubbleRAF);
+      bubbleRAF = requestAnimationFrame(trackBubbleVisibility);
 
       goingRight = !goingRight;
       setTimeout(() => {
         isChickenCrossing = false;
+        cancelAnimationFrame(bubbleRAF);
+        chickenBubble.classList.remove('show');
         scheduleChicken(CHICKEN_PAUSE_MS);
       }, WALK_MS);
     }
@@ -753,29 +786,44 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Background video: gentle 0.9s fade in/out, plays every 17 seconds, waits if chicken is mid-crossing
+    // Background video: waits for frame 0 seek so the beginning isn't cut off, fades out gently at the end
     const vid = document.getElementById('bg-video');
     vid.muted = true;
     vid.loop = false;
 
     function playBgVideoOnce() {
-      // Wait for the chicken to finish crossing so they never overlap
       if (isChickenCrossing) {
         setTimeout(playBgVideoOnce, 1000);
         return;
       }
 
       isBgPlaying = true;
-      vid.currentTime = 0;
-      vid.play().then(() => {
-        requestAnimationFrame(() => {
+      const startPlayback = () => {
+        vid.play().then(() => {
+          // Reveal immediately at frame 0 (matching background.jpeg) so the opening isn't missed
+          vid.style.transition = 'opacity 0.2s ease';
           vid.style.opacity = '1';
+          // Restore gentle 0.9s transition for the fade-out when it finishes
+          setTimeout(() => {
+            vid.style.transition = 'opacity 0.9s ease';
+          }, 250);
+        }).catch(() => {
+          isBgPlaying = false;
+          vid.style.opacity = '0';
+          scheduleNextBgPlay();
         });
-      }).catch(() => {
-        isBgPlaying = false;
-        vid.style.opacity = '0';
-        scheduleNextBgPlay();
-      });
+      };
+
+      if (vid.currentTime > 0.05) {
+        const onSeeked = () => {
+          vid.removeEventListener('seeked', onSeeked);
+          startPlayback();
+        };
+        vid.addEventListener('seeked', onSeeked);
+        vid.currentTime = 0;
+      } else {
+        startPlayback();
+      }
     }
 
     function scheduleNextBgPlay() {
@@ -783,8 +831,8 @@
     }
 
     vid.addEventListener('ended', () => {
+      vid.style.transition = 'opacity 0.9s ease';
       vid.style.opacity = '0';
-      // Wait for the 0.9s fade-out to finish before marking done & letting the chicken appear
       setTimeout(() => {
         vid.pause();
         isBgPlaying = false;
@@ -796,7 +844,7 @@
     // Play once right when the page loads
     playBgVideoOnce();
 
-    // Random Surprise Images (IMG_1770.jpeg through IMG_1809.jpeg)
+    // Random Surprise Images (IMG_1770.jpeg through IMG_1809.jpeg) with gentle fade transitions
     const surprises = [];
     for (let i = 1770; i <= 1809; i++) {
       surprises.push(`IMG_${i}.jpeg`);
@@ -824,11 +872,18 @@
       modal.classList.add('open');
       imgEl.classList.remove('fade-in');
       imgEl.style.display = 'none';
+      textEl.classList.remove('show');
       textEl.style.display = 'none';
 
-      loadingEl.classList.remove('fade-out');
+      // Gently fade in the loading GIF
+      loadingEl.classList.remove('fade-out', 'show');
       loadingEl.src = 'loading.gif?t=' + Date.now();
       loadingEl.style.display = 'block';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          loadingEl.classList.add('show');
+        });
+      });
 
       const nextSrc = surprises[idx];
       const tempImg = new Image();
@@ -839,24 +894,32 @@
         const remaining = Math.max(0, 3860 - elapsed);
 
         surpriseTimer = setTimeout(() => {
+          // Gently fade out the loading GIF
+          loadingEl.classList.remove('show');
           loadingEl.classList.add('fade-out');
+
           fadeTimer = setTimeout(() => {
             loadingEl.style.display = 'none';
             imgEl.src = nextSrc;
             imgEl.style.display = 'block';
+            // Wait two frames so the browser gently fades & scales in the photo
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
                 imgEl.classList.add('fade-in');
               });
             });
-          }, 400);
+          }, 500);
         }, remaining);
       };
 
       tempImg.onerror = () => {
+        loadingEl.classList.remove('show');
         loadingEl.style.display = 'none';
         textEl.textContent = "Couldn't load that photo—tap 'Another one'!";
         textEl.style.display = 'block';
+        requestAnimationFrame(() => {
+          textEl.classList.add('show');
+        });
       };
 
       tempImg.src = nextSrc;
