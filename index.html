@@ -28,7 +28,7 @@
       background-attachment: fixed;
       overflow-x: hidden;
     }
-    /* Layer 0: Full-screen background video */
+    /* Layer 0: Full-screen background video with slower, softer fade */
     #bg-video {
       position: fixed;
       inset: 0;
@@ -37,8 +37,8 @@
       object-fit: cover;
       z-index: 0;
       pointer-events: none;
-      opacity: 1;
-      transition: opacity 0.2s ease;
+      opacity: 0;
+      transition: opacity 0.9s ease;
     }
     /* Layer 1: Soft dark overlay so text & buttons stay easy to read */
     .overlay {
@@ -211,10 +211,10 @@
       border-color: rgba(255, 255, 255, 0.88);
     }
 
-    /* Hopping chicken moved up higher above the bottom Verse of the Day */
+    /* Hopping chicken moved down a smidge (+112px instead of +128px) */
     .chicken-wrap {
       position: fixed;
-      bottom: calc(max(env(safe-area-inset-bottom, 6px), 8px) + 128px);
+      bottom: calc(max(env(safe-area-inset-bottom, 6px), 8px) + 112px);
       left: 0;
       width: 48px;
       height: 48px;
@@ -588,6 +588,11 @@
         });
     })();
 
+    // Chicken & Background Video turn-taking flags
+    let isBgPlaying = false;
+    let isChickenCrossing = false;
+    let chickenTimer = null;
+
     // Chicken tap & double-tap dance
     let lastChickenTap = 0;
     function handleChickenTap(event) {
@@ -641,7 +646,7 @@
       }
     }
 
-    // Chicken crossings with random 5–10s pause and a random phrase in the middle of the screen every crossing
+    // Chicken crossings (only runs when background video is NOT playing)
     const chickenWrap = document.getElementById('chicken');
     const chickenEmoji = document.getElementById('chicken-emoji');
     const chickenBubble = document.getElementById('chicken-bubble');
@@ -669,7 +674,19 @@
       }, 2400);
     }
 
+    function scheduleChicken(delayMs) {
+      clearTimeout(chickenTimer);
+      chickenTimer = setTimeout(runChickenCrossing, delayMs);
+    }
+
     function runChickenCrossing() {
+      // Wait quietly if the background video is currently playing
+      if (isBgPlaying) {
+        scheduleChicken(1000);
+        return;
+      }
+
+      isChickenCrossing = true;
       chickenBubble.classList.remove('show');
       chickenWrap.style.transition = 'none';
 
@@ -690,10 +707,11 @@
       setTimeout(showMiddleBubble, WALK_MS / 2 - 400);
 
       goingRight = !goingRight;
-      setTimeout(runChickenCrossing, WALK_MS + randomChickenPause());
+      setTimeout(() => {
+        isChickenCrossing = false;
+        scheduleChicken(randomChickenPause());
+      }, WALK_MS);
     }
-
-    setTimeout(runChickenCrossing, 2500);
 
     const rosaryByDay = {
       0: { name: "Glorious Mysteries",  url: "https://hallow.app.link/m70hjbuX38b" },
@@ -737,34 +755,48 @@
     document.getElementById('rosary-title').textContent = todayRosary.name;
     document.getElementById('rosary-btn').href = todayRosary.url;
 
-    // Background video: plays once, pauses over background.jpeg, then replays every 10 seconds
+    // Background video: gentle 0.9s fade in/out, plays every 30 seconds, waits if chicken is mid-crossing
     const vid = document.getElementById('bg-video');
     vid.muted = true;
     vid.loop = false;
 
     function playBgVideoOnce() {
-      vid.style.opacity = '0';
+      // Wait for the chicken to finish crossing so they never overlap
+      if (isChickenCrossing) {
+        setTimeout(playBgVideoOnce, 1000);
+        return;
+      }
+
+      isBgPlaying = true;
       vid.currentTime = 0;
       vid.play().then(() => {
         requestAnimationFrame(() => {
           vid.style.opacity = '1';
         });
       }).catch(() => {
-        vid.style.opacity = '1';
+        isBgPlaying = false;
+        vid.style.opacity = '0';
+        scheduleNextBgPlay();
       });
     }
 
     function scheduleNextBgPlay() {
-      setTimeout(playBgVideoOnce, 10000); // Repeat every 10 seconds
+      setTimeout(playBgVideoOnce, 30000); // Repeat every 30 seconds
     }
 
     vid.addEventListener('ended', () => {
-      vid.pause();
       vid.style.opacity = '0';
-      scheduleNextBgPlay();
+      // Wait for the 0.9s fade-out to finish before marking done & letting the chicken appear
+      setTimeout(() => {
+        vid.pause();
+        isBgPlaying = false;
+        scheduleNextBgPlay();
+        scheduleChicken(1500);
+      }, 950);
     });
 
-    vid.play().catch(() => {});
+    // Play once right when the page loads
+    playBgVideoOnce();
 
     // Random Surprise Images (IMG_1770.jpeg through IMG_1809.jpeg)
     const surprises = [];
