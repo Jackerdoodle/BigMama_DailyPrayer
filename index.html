@@ -14,35 +14,47 @@
   <link rel="icon" type="image/jpeg" href="icon.jpeg?v=2" />
   <style>
     * { box-sizing: border-box; }
-    html, body {
+    html {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      background-color: #d8d5c9;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #ffffff;
       text-align: center;
       background-color: #d8d5c9;
       overflow-x: hidden;
     }
-    /* Layer 0: Full-screen textured background image (covers under top & bottom bars) */
+    /* Layer 0: Full-bleed textured background image (extends under top & bottom bars) */
     #bg-image {
       position: fixed;
-      inset: 0;
+      top: -2px;
+      left: 0;
+      right: 0;
+      bottom: -2px;
       width: 100%;
-      height: 100%;
+      height: calc(100% + 4px);
       background-image: url('background.jpeg');
       background-size: cover;
       background-position: center;
       z-index: 0;
       pointer-events: none;
     }
-    /* Layer 1: Full-screen background video */
+    /* Layer 1: Full-bleed background video */
     #bg-video {
       position: fixed;
-      inset: 0;
+      top: -2px;
+      left: 0;
+      right: 0;
+      bottom: -2px;
       width: 100%;
-      height: 100%;
+      height: calc(100% + 4px);
       object-fit: cover;
       z-index: 1;
       pointer-events: none;
@@ -55,7 +67,10 @@
     /* Layer 2: Soft dark tint over both image & video */
     .overlay {
       position: fixed;
-      inset: 0;
+      top: -2px;
+      left: 0;
+      right: 0;
+      bottom: -2px;
       background: rgba(20, 22, 28, 0.15);
       z-index: 2;
       pointer-events: none;
@@ -152,7 +167,7 @@
     }
     .votd-box {
       position: fixed;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+      bottom: max(env(safe-area-inset-bottom, 0px), 10px);
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 32px);
@@ -211,7 +226,7 @@
     }
     .chicken-wrap {
       position: fixed;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 116px);
+      bottom: calc(max(env(safe-area-inset-bottom, 0px), 10px) + 104px);
       left: 0;
       width: 48px;
       height: 48px;
