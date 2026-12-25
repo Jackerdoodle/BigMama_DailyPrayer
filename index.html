@@ -17,16 +17,22 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100dvh;
+      min-height: 100svh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #ffffff;
       text-align: center;
       background-color: #d8d5c9;
+      overflow-x: hidden;
+    }
+    /* Edge-to-edge pinned background image (prevents bottom gap on cold iOS launch) */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
       background-image: url('background.jpeg');
       background-size: cover;
       background-position: center;
-      background-attachment: fixed;
-      overflow-x: hidden;
+      z-index: -1;
     }
     #bg-video {
       position: fixed;
