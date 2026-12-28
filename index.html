@@ -14,44 +14,46 @@
   <link rel="icon" type="image/jpeg" href="icon.jpeg?v=2" />
   <style>
     * { box-sizing: border-box; }
-    html {
+    html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
-      background-color: #d8d5c9;
-    }
-    body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      min-height: -webkit-fill-available;
+      width: 100%;
+      min-height: 100lvh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #ffffff;
       text-align: center;
       background-color: #d8d5c9;
       overflow-x: hidden;
+    }
+    body {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      min-height: 100dvh;
     }
-    /* Layer 0: Full-bleed textured background image */
+    /* Oversized fixed layers bleed past iOS top & bottom safe areas so no solid bar shows */
     #bg-image {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: -5vh;
+      left: 0;
+      right: 0;
+      width: 100vw;
+      height: 115vh;
+      height: 115lvh;
       background-image: url('background.jpeg');
       background-size: cover;
       background-position: center;
       z-index: 0;
       pointer-events: none;
     }
-    /* Layer 1: Full-bleed background video */
     #bg-video {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: -5vh;
+      left: 0;
+      right: 0;
+      width: 100vw;
+      height: 115vh;
+      height: 115lvh;
       object-fit: cover;
       z-index: 1;
       pointer-events: none;
@@ -61,10 +63,14 @@
       -webkit-backdrop-filter: none;
       transition: opacity 0.9s ease;
     }
-    /* Layer 2: Soft dark tint over both image & video */
     .overlay {
       position: fixed;
-      inset: 0;
+      top: -5vh;
+      left: 0;
+      right: 0;
+      width: 100vw;
+      height: 115vh;
+      height: 115lvh;
       background: rgba(20, 22, 28, 0.15);
       z-index: 2;
       pointer-events: none;
@@ -127,7 +133,6 @@
       font-weight: 600;
       text-shadow: 0 1px 4px rgba(0,0,0,0.4);
     }
-    /* Thinner tabs so all 5 buttons fit cleanly */
     .btn {
       display: block;
       width: 100%;
@@ -161,12 +166,11 @@
       margin-top: 1px;
     }
 
-    /* Bottom area sits in normal flex flow (never glitches up on cold iOS launch) */
     .bottom-dock {
       position: relative;
       z-index: 5;
       width: 100%;
-      padding: 0 16px max(env(safe-area-inset-bottom, 0px), 12px);
+      padding: 0 16px max(env(safe-area-inset-bottom, 0px), 14px);
       margin-top: auto;
     }
     .votd-box {
@@ -225,7 +229,6 @@
       border-color: rgba(255, 255, 255, 0.88);
     }
 
-    /* Chicken walks across right above the daily verse */
     .chicken-lane {
       position: relative;
       width: 100%;
@@ -314,6 +317,8 @@
       70% { opacity: 1; }
       100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot)); }
     }
+
+    /* Shared Modal Styles (used for both Need a Smile & Daily Reflection) */
     .surprise-modal {
       display: flex;
       position: fixed;
@@ -360,6 +365,34 @@
       align-items: center;
       justify-content: center;
     }
+    .reflection-stage {
+      position: relative;
+      width: 100%;
+      min-height: 200px;
+      max-height: 62vh;
+      margin-bottom: 10px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #f6f4ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .reflection-img {
+      width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      border-radius: 14px;
+      display: none;
+      -webkit-touch-callout: default;
+      user-select: auto;
+    }
+    .reflection-hint {
+      font-size: 0.82rem;
+      color: #666;
+      margin: 0 0 12px;
+      line-height: 1.35;
+    }
     .loading-gif {
       position: absolute;
       width: 140px;
@@ -384,14 +417,18 @@
       transition: opacity 0.75s ease, transform 0.75s ease;
     }
     .surprise-img.fade-in { opacity: 1; transform: scale(1); }
-    .surprise-stage p {
+    .surprise-stage p,
+    .reflection-stage p {
       position: relative;
       z-index: 2;
-      font-size: 1.1rem;
+      font-size: 1rem;
       line-height: 1.45;
       margin: 0;
       padding: 0 16px;
       font-weight: 500;
+      color: #2c2a29;
+    }
+    .surprise-stage p {
       opacity: 0;
       transition: opacity 0.5s ease;
     }
@@ -437,9 +474,9 @@
     </a>
 
     <div class="section-label">Daily Faith & Reflection</div>
-    <button type="button" class="btn btn-secondary" onclick="shareDailyReflection()" style="cursor: pointer;">
+    <button type="button" class="btn btn-secondary" onclick="showDailyReflection()" style="cursor: pointer;">
       Share Daily Reflection
-      <span class="subtext">Copy & send to family 💌</span>
+      <span class="subtext">Open image to copy & send 💌</span>
     </button>
 
     <a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
@@ -472,6 +509,23 @@
     </div>
   </div>
 
+  <!-- Daily Reflection Image Modal (press & hold to copy/save) -->
+  <div id="reflection-modal" class="surprise-modal" onclick="closeReflection(event)">
+    <div class="surprise-box">
+      <div class="reflection-stage">
+        <p id="reflection-status">Loading today's reflection...</p>
+        <img id="reflection-img" class="reflection-img" src="" alt="Today's Daily Reflection" />
+      </div>
+      <p class="reflection-hint" id="reflection-hint" style="display:none;">
+        Press and hold the image, then tap <strong>Copy</strong> to paste into Texts!
+      </p>
+      <div class="surprise-actions">
+        <button type="button" class="surprise-action-btn btn-close" onclick="closeReflection()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Need a Smile Surprise Modal -->
   <div id="surprise-modal" class="surprise-modal" onclick="closeSurprise(event)">
     <div class="surprise-box">
       <div class="surprise-stage">
@@ -490,30 +544,48 @@
     // Paste your deployed Google Apps Script Web App URL here:
     const REFLECTION_API = "https://script.google.com/macros/s/AKfycbzdH9zsSZisj6hWZW-USuf6SMZ_BQG3m3_sJtGeq9KZqMMfOvPZEG_awfQjnBtR9E0CQg/exec";
 
-    async function shareDailyReflection() {
+    async function showDailyReflection() {
+      const modal = document.getElementById('reflection-modal');
+      const statusEl = document.getElementById('reflection-status');
+      const imgEl = document.getElementById('reflection-img');
+      const hintEl = document.getElementById('reflection-hint');
+
+      modal.classList.add('open');
+      imgEl.style.display = 'none';
+      imgEl.src = '';
+      hintEl.style.display = 'none';
+      statusEl.style.display = 'block';
+      statusEl.textContent = "Loading today's reflection...";
+
       if (!REFLECTION_API || REFLECTION_API.includes("PASTE_YOUR")) {
-        alert("Add your Google Apps Script Web App URL to REFLECTION_API in index.html to enable sharing.");
+        statusEl.textContent = "Add your Google Apps Script Web App URL to REFLECTION_API in index.html.";
         return;
       }
+
       try {
         const res = await fetch(REFLECTION_API);
         const data = await res.json();
         if (!data.imageUrl) {
-          alert("Couldn't find today's reflection image yet.");
+          statusEl.textContent = "Couldn't find today's reflection image yet.";
           return;
         }
-        if (navigator.share) {
-          await navigator.share({
-            title: `Daily Reflection – ${data.date}`,
-            text: `Today's Dynamic Catholic Reflection (${data.date}):`,
-            url: data.imageUrl
-          });
-        } else {
-          await navigator.clipboard.writeText(data.imageUrl);
-          alert("Reflection link copied! Paste it into Messages.");
-        }
+        imgEl.onload = () => {
+          statusEl.style.display = 'none';
+          imgEl.style.display = 'block';
+          hintEl.style.display = 'block';
+        };
+        imgEl.onerror = () => {
+          statusEl.textContent = "Couldn't load the reflection image right now.";
+        };
+        imgEl.src = data.imageUrl;
       } catch (err) {
-        alert("Couldn't load today's reflection right now.");
+        statusEl.textContent = "Couldn't load today's reflection right now.";
+      }
+    }
+
+    function closeReflection(event) {
+      if (!event || event.target.id === 'reflection-modal') {
+        document.getElementById('reflection-modal').classList.remove('open');
       }
     }
 
@@ -986,7 +1058,6 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // Leap-year safe day-of-year (1 to 366)
     function getDayOfYear(d) {
       const start = new Date(d.getFullYear(), 0, 0);
       return Math.floor((d - start) / 86400000);
