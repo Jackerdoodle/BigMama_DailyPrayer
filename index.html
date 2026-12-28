@@ -17,29 +17,29 @@
     html {
       margin: 0;
       padding: 0;
-      min-height: 100vh;
-      min-height: -webkit-fill-available;
+      height: 100%;
       background-color: #d8d5c9;
     }
     body {
       margin: 0;
       padding: 0;
-      min-height: 100dvh;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #ffffff;
       text-align: center;
       background-color: #d8d5c9;
       overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
-    /* Layer 0: Full-bleed textured background image (extends under top & bottom bars) */
+    /* Layer 0: Full-bleed textured background image */
     #bg-image {
       position: fixed;
-      top: -2px;
-      left: 0;
-      right: 0;
-      bottom: -2px;
+      inset: 0;
       width: 100%;
-      height: calc(100% + 4px);
+      height: 100%;
       background-image: url('background.jpeg');
       background-size: cover;
       background-position: center;
@@ -49,12 +49,9 @@
     /* Layer 1: Full-bleed background video */
     #bg-video {
       position: fixed;
-      top: -2px;
-      left: 0;
-      right: 0;
-      bottom: -2px;
+      inset: 0;
       width: 100%;
-      height: calc(100% + 4px);
+      height: 100%;
       object-fit: cover;
       z-index: 1;
       pointer-events: none;
@@ -67,10 +64,7 @@
     /* Layer 2: Soft dark tint over both image & video */
     .overlay {
       position: fixed;
-      top: -2px;
-      left: 0;
-      right: 0;
-      bottom: -2px;
+      inset: 0;
       background: rgba(20, 22, 28, 0.15);
       z-index: 2;
       pointer-events: none;
@@ -78,33 +72,15 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
-    .stats-pill {
-      position: fixed;
-      top: calc(env(safe-area-inset-top, 12px) + 28px);
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 5;
-      background: rgba(255, 255, 255, 0.5);
-      color: #2c2a29;
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      border-radius: 999px;
-      padding: 5px 13px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      backdrop-filter: blur(2px);
-      -webkit-backdrop-filter: blur(2px);
-      box-shadow: 0 3px 10px rgba(0,0,0,0.14);
-      white-space: nowrap;
-    }
+
+    /* Main content area flows naturally above the bottom verse */
     .card {
       position: relative;
       z-index: 3;
+      width: 100%;
       max-width: 440px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 12px) + 74px) 18px 170px;
+      padding: calc(env(safe-area-inset-top, 12px) + 18px) 18px 10px;
       opacity: 0;
       animation: fadeInUp 0.8s ease forwards;
     }
@@ -112,35 +88,54 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    .stats-pill {
+      display: inline-flex;
+      margin: 0 auto 10px;
+      background: rgba(255, 255, 255, 0.5);
+      color: #2c2a29;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      gap: 10px;
+      align-items: center;
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.14);
+      white-space: nowrap;
+    }
     .greeting {
-      font-size: 1.5rem;
+      font-size: 1.42rem;
       font-weight: 700;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       text-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
     .date-text {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       color: rgba(255, 255, 255, 0.92);
-      margin-bottom: 16px;
+      margin-bottom: 10px;
       text-shadow: 0 1px 6px rgba(0,0,0,0.4);
     }
     .section-label {
-      font-size: 0.8rem;
+      font-size: 0.74rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: rgba(255, 255, 255, 0.88);
-      margin: 14px 0 8px;
+      margin: 10px 0 6px;
       font-weight: 600;
       text-shadow: 0 1px 4px rgba(0,0,0,0.4);
     }
+    /* Thinner tabs so all 5 buttons fit cleanly */
     .btn {
       display: block;
       width: 100%;
-      padding: 14px 18px;
-      margin-bottom: 10px;
-      border-radius: 15px;
+      padding: 10px 16px;
+      margin-bottom: 8px;
+      border-radius: 14px;
       text-decoration: none;
-      font-size: 1.12rem;
+      font-size: 1.02rem;
       font-weight: 600;
       box-shadow: 0 4px 14px rgba(0,0,0,0.2);
       transition: transform 0.1s ease, box-shadow 0.4s ease, background 0.4s ease;
@@ -160,19 +155,24 @@
     }
     .subtext {
       display: block;
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 400;
       opacity: 0.85;
-      margin-top: 2px;
+      margin-top: 1px;
+    }
+
+    /* Bottom area sits in normal flex flow (never glitches up on cold iOS launch) */
+    .bottom-dock {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      padding: 0 16px max(env(safe-area-inset-bottom, 0px), 12px);
+      margin-top: auto;
     }
     .votd-box {
-      position: fixed;
-      bottom: max(env(safe-area-inset-bottom, 0px), 10px);
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 32px);
+      width: 100%;
       max-width: 408px;
-      z-index: 5;
+      margin: 0 auto;
       background: rgba(255, 255, 255, 0.5);
       color: #2c2a29;
       border: 1px solid rgba(255,255,255,0.88);
@@ -224,9 +224,18 @@
       background: rgba(45, 106, 79, 0.55);
       border-color: rgba(255, 255, 255, 0.88);
     }
+
+    /* Chicken walks across right above the daily verse */
+    .chicken-lane {
+      position: relative;
+      width: 100%;
+      height: 54px;
+      margin-bottom: 6px;
+      pointer-events: none;
+    }
     .chicken-wrap {
-      position: fixed;
-      bottom: calc(max(env(safe-area-inset-bottom, 0px), 10px) + 104px);
+      position: absolute;
+      bottom: 0;
       left: 0;
       width: 48px;
       height: 48px;
@@ -235,6 +244,7 @@
       align-items: flex-end;
       justify-content: center;
       cursor: pointer;
+      pointer-events: auto;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       transform: translateX(-120px);
@@ -410,13 +420,13 @@
   </video>
   <div class="overlay"></div>
 
-  <div class="stats-pill">
-    <span id="streak-counter">🔥 Day 1</span>
-    <span style="opacity:0.4;">•</span>
-    <span id="heart-counter">❤️ 0 today</span>
-  </div>
-
   <div class="card">
+    <div class="stats-pill">
+      <span id="streak-counter">🔥 Day 1</span>
+      <span style="opacity:0.4;">•</span>
+      <span id="heart-counter">❤️ 0 today</span>
+    </div>
+
     <div class="greeting" id="greeting-text">Good morning,<br>Big Mama! ☕</div>
     <div class="date-text" id="today-date">Loading today's prayer...</div>
 
@@ -427,6 +437,11 @@
     </a>
 
     <div class="section-label">Daily Faith & Reflection</div>
+    <button type="button" class="btn btn-secondary" onclick="shareDailyReflection()" style="cursor: pointer;">
+      Share Daily Reflection
+      <span class="subtext">Copy & send to family 💌</span>
+    </button>
+
     <a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
       Daily Gospel Reflection
       <span class="subtext">Dynamic Catholic ✝️</span>
@@ -443,14 +458,18 @@
     </button>
   </div>
 
-  <div id="chicken" class="chicken-wrap" onclick="handleChickenTap(event)">
-    <div id="chicken-bubble" class="chicken-bubble">I love you!</div>
-    <div id="chicken-emoji" class="chicken-emoji">🐔</div>
-  </div>
+  <div class="bottom-dock">
+    <div class="chicken-lane">
+      <div id="chicken" class="chicken-wrap" onclick="handleChickenTap(event)">
+        <div id="chicken-bubble" class="chicken-bubble">I love you!</div>
+        <div id="chicken-emoji" class="chicken-emoji">🐔</div>
+      </div>
+    </div>
 
-  <div id="votd-box" class="votd-box">
-    <p class="votd-text" id="votd-text">“The Lord is my shepherd; I shall not want.”</p>
-    <p class="votd-ref" id="votd-ref">Psalm 23:1</p>
+    <div id="votd-box" class="votd-box">
+      <p class="votd-text" id="votd-text">“The Lord is my shepherd; I shall not want.”</p>
+      <p class="votd-ref" id="votd-ref">Psalm 23:1</p>
+    </div>
   </div>
 
   <div id="surprise-modal" class="surprise-modal" onclick="closeSurprise(event)">
@@ -468,6 +487,36 @@
   </div>
 
   <script>
+    // Paste your deployed Google Apps Script Web App URL here:
+    const REFLECTION_API = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
+
+    async function shareDailyReflection() {
+      if (!REFLECTION_API || REFLECTION_API.includes("PASTE_YOUR")) {
+        alert("Add your Google Apps Script Web App URL to REFLECTION_API in index.html to enable sharing.");
+        return;
+      }
+      try {
+        const res = await fetch(REFLECTION_API);
+        const data = await res.json();
+        if (!data.imageUrl) {
+          alert("Couldn't find today's reflection image yet.");
+          return;
+        }
+        if (navigator.share) {
+          await navigator.share({
+            title: `Daily Reflection – ${data.date}`,
+            text: `Today's Dynamic Catholic Reflection (${data.date}):`,
+            url: data.imageUrl
+          });
+        } else {
+          await navigator.clipboard.writeText(data.imageUrl);
+          alert("Reflection link copied! Paste it into Messages.");
+        }
+      } catch (err) {
+        alert("Couldn't load today's reflection right now.");
+      }
+    }
+
     const rosaryByDay = {
       0: { name: "Glorious Mysteries",  url: "https://hallow.app.link/m70hjbuX38b" },
       1: { name: "Joyful Mysteries",    url: "https://hallow.app.link/dFmJUdEX38b" },
