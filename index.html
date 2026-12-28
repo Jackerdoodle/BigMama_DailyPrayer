@@ -31,7 +31,6 @@
       justify-content: space-between;
       min-height: 100dvh;
     }
-    /* Oversized fixed layers bleed past iOS top & bottom safe areas so no solid bar shows */
     #bg-image {
       position: fixed;
       top: -5vh;
@@ -79,14 +78,14 @@
       -webkit-backdrop-filter: none;
     }
 
-    /* Main content area flows naturally above the bottom verse */
+    /* Nudged down clear of the iOS status bar blur */
     .card {
       position: relative;
       z-index: 3;
       width: 100%;
       max-width: 440px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 12px) + 18px) 18px 10px;
+      padding: calc(env(safe-area-inset-top, 12px) + 38px) 18px 10px;
       opacity: 0;
       animation: fadeInUp 0.8s ease forwards;
     }
@@ -233,7 +232,7 @@
       position: relative;
       width: 100%;
       height: 54px;
-      margin-bottom: 36px; /* Moved up above the daily verse */
+      margin-bottom: 36px;
       pointer-events: none;
     }
     .chicken-wrap {
@@ -318,7 +317,6 @@
       100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot)); }
     }
 
-    /* Shared Modal Styles (used for both Need a Smile & Daily Reflection) */
     .surprise-modal {
       display: flex;
       position: fixed;
@@ -514,7 +512,6 @@
     </div>
   </div>
 
-  <!-- Daily Reflection Image Modal (smooth GIF loop + one-tap Copy button) -->
   <div id="reflection-modal" class="surprise-modal" onclick="closeReflection(event)">
     <div class="surprise-box">
       <div class="reflection-stage">
@@ -530,7 +527,6 @@
     </div>
   </div>
 
-  <!-- Need a Smile Surprise Modal -->
   <div id="surprise-modal" class="surprise-modal" onclick="closeSurprise(event)">
     <div class="surprise-box">
       <div class="surprise-stage">
@@ -546,11 +542,11 @@
   </div>
 
   <script>
-    // Your deployed Google Apps Script Web App URL:
-    const REFLECTION_API = "https://script.google.com/macros/s/AKfycbwVC0CzzdZLMsDXkgAhdsDwAX_EZLi5stHburTRD78JT9r4-ibpGhwZTv0clwNyNptDVg/exec";
+    const REFLECTION_API = "https://script.google.com/macros/s/AKfycbxPbbhRlAh0UChGTbkFL6cwDpkb88fLJAtwZB-64bNbhfwEFhnOgo-7TPozLL_KT9r1Rg/exec";
     const GIF_LOOP_MS = 3860;
 
     let reflectionTimer = null;
+    let currentReflectionDataUrl = "";
     let currentReflectionUrl = "";
 
     function resetReflectionImage() {
@@ -571,6 +567,7 @@
       const copyBtn = document.getElementById('copy-reflection-btn');
 
       clearTimeout(reflectionTimer);
+      currentReflectionDataUrl = "";
       currentReflectionUrl = "";
 
       resetReflectionImage();
@@ -595,22 +592,22 @@
       try {
         const res = await fetch(REFLECTION_API);
         const data = await res.json();
-        if (!data.imageUrl) {
+        const bestSrc = data.imageDataUrl || data.imageUrl;
+        if (!bestSrc) {
           throw new Error('No image URL found');
         }
 
-        const nextSrc = data.imageUrl;
         const tempImg = new Image();
 
         tempImg.onload = () => {
           const elapsed = Date.now() - startTime;
-          // Wait until the current loading GIF loop finishes; if it already passed, finish the next full loop
           const loopsNeeded = Math.max(1, Math.ceil(elapsed / GIF_LOOP_MS));
           const remaining = (loopsNeeded * GIF_LOOP_MS) - elapsed;
 
           reflectionTimer = setTimeout(() => {
-            currentReflectionUrl = nextSrc;
-            imgEl.src = nextSrc;
+            currentReflectionDataUrl = data.imageDataUrl || "";
+            currentReflectionUrl = data.imageUrl || "";
+            imgEl.src = bestSrc;
             loadingEl.classList.remove('show');
             loadingEl.classList.add('fade-out');
             requestAnimationFrame(() => {
@@ -635,7 +632,7 @@
           }, remaining);
         };
 
-        tempImg.src = nextSrc;
+        tempImg.src = bestSrc;
       } catch (err) {
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, GIF_LOOP_MS - elapsed);
@@ -650,16 +647,16 @@
     }
 
     async function copyReflectionImage() {
-      if (!currentReflectionUrl) return;
       const copyBtn = document.getElementById('copy-reflection-btn');
       const hintEl = document.getElementById('reflection-hint');
+      const sourceToCopy = currentReflectionDataUrl || currentReflectionUrl;
+      if (!sourceToCopy) return;
+
       copyBtn.textContent = 'Copying...';
 
       try {
-        // Fetch image and convert to PNG blob for iOS clipboard support
-        const res = await fetch(currentReflectionUrl);
-        const blob = await res.blob();
-        const pngBlob = blob.type === 'image/png' ? blob : await convertToPngBlob(blob);
+        // Convert image (from Apps Script base64 data URL, zero CORS) straight to a PNG Blob
+        const pngBlob = await convertSrcToPngBlob(sourceToCopy);
 
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
@@ -668,44 +665,34 @@
           setTimeout(() => { copyBtn.textContent = 'Copy Image'; }, 2500);
           return;
         }
-        throw new Error('Image clipboard unsupported');
+        throw new Error('ClipboardItem unsupported');
       } catch (err) {
-        // Fallback if the image host blocks cross-origin clipboard access
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(currentReflectionUrl);
-            copyBtn.textContent = 'Link Copied';
-            hintEl.textContent = 'Link copied! Or press & hold the image to copy the photo.';
-            setTimeout(() => { copyBtn.textContent = 'Copy Image'; }, 3000);
-            return;
-          }
-        } catch (e) {}
+        // Never copy a messy URL string—prompt press & hold instead
         copyBtn.textContent = 'Copy Image';
         hintEl.textContent = 'Press and hold the image above, then tap Copy!';
       }
     }
 
-    function convertToPngBlob(blob) {
+    function convertSrcToPngBlob(src) {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        const objUrl = URL.createObjectURL(blob);
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth;
-          canvas.height = img.naturalHeight;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          URL.revokeObjectURL(objUrl);
-          canvas.toBlob((png) => {
-            if (png) resolve(png);
-            else reject(new Error('PNG conversion failed'));
-          }, 'image/png');
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            canvas.toBlob((png) => {
+              if (png) resolve(png);
+              else reject(new Error('PNG conversion failed'));
+            }, 'image/png');
+          } catch (e) {
+            reject(e);
+          }
         };
-        img.onerror = () => {
-          URL.revokeObjectURL(objUrl);
-          reject(new Error('Image decode failed'));
-        };
-        img.src = objUrl;
+        img.onerror = () => reject(new Error('Image load failed'));
+        img.src = src;
       });
     }
 
@@ -728,7 +715,6 @@
       6: { name: "Joyful Mysteries",    url: "https://hallow.app.link/ES7YkjKX38b" }
     };
 
-    // 366 short, meaningful, public-domain verses — one unique verse for every day (including leap day)
     const dailyVerses = [
       { text: "The Lord is my shepherd; I shall not want.", ref: "Psalm 23:1" },
       { text: "I can do all things through Christ who strengthens me.", ref: "Philippians 4:13" },
