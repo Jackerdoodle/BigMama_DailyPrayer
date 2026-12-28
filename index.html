@@ -614,7 +614,7 @@
               requestAnimationFrame(() => {
                 imgEl.classList.add('fade-in');
                 copyBtn.disabled = false;
-                hintEl.textContent = 'Tap Copy Image, then paste into Texts!';
+                hintEl.textContent = 'Tap Copy, then paste into iMessages!';
               });
             });
           }, remaining);
@@ -661,7 +661,7 @@
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
           copyBtn.textContent = 'Copied! ✓';
-          hintEl.textContent = 'Image copied! Open Texts and tap Paste.';
+          hintEl.textContent = 'Image copied! Open iMessages, paste, and send.';
           setTimeout(() => { copyBtn.textContent = 'Copy Image'; }, 2500);
           return;
         }
