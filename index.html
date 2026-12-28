@@ -233,7 +233,7 @@
       position: relative;
       width: 100%;
       height: 54px;
-      margin-bottom: 6px;
+      margin-bottom: 18px; /* Moved up above the daily verse */
       pointer-events: none;
     }
     .chicken-wrap {
@@ -368,12 +368,12 @@
     .reflection-stage {
       position: relative;
       width: 100%;
-      min-height: 200px;
+      min-height: 220px;
       max-height: 62vh;
       margin-bottom: 10px;
       border-radius: 14px;
       overflow: hidden;
-      background: #f6f4ef;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -513,7 +513,8 @@
   <div id="reflection-modal" class="surprise-modal" onclick="closeReflection(event)">
     <div class="surprise-box">
       <div class="reflection-stage">
-        <p id="reflection-status">Loading today's reflection...</p>
+        <img id="reflection-loading" class="loading-gif" src="loading.gif" alt="Loading..." />
+        <p id="reflection-status" style="display:none;"></p>
         <img id="reflection-img" class="reflection-img" src="" alt="Today's Daily Reflection" />
       </div>
       <p class="reflection-hint" id="reflection-hint" style="display:none;">
@@ -542,23 +543,36 @@
 
   <script>
     // Paste your deployed Google Apps Script Web App URL here:
-    const REFLECTION_API = "https://script.google.com/macros/s/AKfycbwVC0CzzdZLMsDXkgAhdsDwAX_EZLi5stHburTRD78JT9r4-ibpGhwZTv0clwNyNptDVg/exec";
+    const REFLECTION_API = "PASTE_YOUR_APPS_SCRIPT_URL_HERE";
 
     async function showDailyReflection() {
       const modal = document.getElementById('reflection-modal');
+      const loadingEl = document.getElementById('reflection-loading');
       const statusEl = document.getElementById('reflection-status');
       const imgEl = document.getElementById('reflection-img');
       const hintEl = document.getElementById('reflection-hint');
 
+      // Reset everything cleanly before opening
       modal.classList.add('open');
       imgEl.style.display = 'none';
       imgEl.src = '';
       hintEl.style.display = 'none';
-      statusEl.style.display = 'block';
-      statusEl.textContent = "Loading today's reflection...";
+      statusEl.style.display = 'none';
+      statusEl.textContent = '';
+
+      // Show loading GIF while fetching & loading the reflection image
+      loadingEl.classList.remove('fade-out', 'show');
+      loadingEl.src = 'loading.gif?t=' + Date.now();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          loadingEl.classList.add('show');
+        });
+      });
 
       if (!REFLECTION_API || REFLECTION_API.includes("PASTE_YOUR")) {
+        loadingEl.classList.remove('show');
         statusEl.textContent = "Add your Google Apps Script Web App URL to REFLECTION_API in index.html.";
+        statusEl.style.display = 'block';
         return;
       }
 
@@ -566,26 +580,39 @@
         const res = await fetch(REFLECTION_API);
         const data = await res.json();
         if (!data.imageUrl) {
+          loadingEl.classList.remove('show');
           statusEl.textContent = "Couldn't find today's reflection image yet.";
+          statusEl.style.display = 'block';
           return;
         }
-        imgEl.onload = () => {
+
+        // Preload silently in the background so the GIF stays up until it's actually ready
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          imgEl.src = data.imageUrl;
+          loadingEl.classList.remove('show');
+          loadingEl.classList.add('fade-out');
           statusEl.style.display = 'none';
           imgEl.style.display = 'block';
           hintEl.style.display = 'block';
         };
-        imgEl.onerror = () => {
-          statusEl.textContent = "Couldn't load the reflection image right now.";
+        tempImg.onerror = () => {
+          loadingEl.classList.remove('show');
+          statusEl.textContent = "Couldn't load today's reflection image right now.";
+          statusEl.style.display = 'block';
         };
-        imgEl.src = data.imageUrl;
+        tempImg.src = data.imageUrl;
       } catch (err) {
+        loadingEl.classList.remove('show');
         statusEl.textContent = "Couldn't load today's reflection right now.";
+        statusEl.style.display = 'block';
       }
     }
 
     function closeReflection(event) {
       if (!event || event.target.id === 'reflection-modal') {
         document.getElementById('reflection-modal').classList.remove('open');
+        document.getElementById('reflection-loading').classList.remove('show', 'fade-out');
       }
     }
 
