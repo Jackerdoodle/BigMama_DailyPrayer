@@ -368,8 +368,7 @@
     .reflection-stage {
       position: relative;
       width: 100%;
-      min-height: 220px;
-      max-height: 62vh;
+      height: 300px;
       margin-bottom: 10px;
       border-radius: 14px;
       overflow: hidden;
@@ -377,21 +376,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    .reflection-img {
-      width: 100%;
-      max-height: 62vh;
-      object-fit: contain;
-      border-radius: 14px;
-      display: none;
-      -webkit-touch-callout: default;
-      user-select: auto;
-    }
-    .reflection-hint {
-      font-size: 0.82rem;
-      color: #666;
-      margin: 0 0 12px;
-      line-height: 1.35;
     }
     .loading-gif {
       position: absolute;
@@ -417,6 +401,27 @@
       transition: opacity 0.75s ease, transform 0.75s ease;
     }
     .surprise-img.fade-in { opacity: 1; transform: scale(1); }
+    .reflection-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      opacity: 0;
+      transform: scale(0.97);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+      -webkit-touch-callout: default;
+      user-select: auto;
+    }
+    .reflection-img.fade-in { opacity: 1; transform: scale(1); }
+    .reflection-hint {
+      font-size: 0.78rem;
+      color: #666;
+      margin: 0 0 12px;
+      line-height: 1.35;
+      min-height: 1.1em;
+    }
     .surprise-stage p,
     .reflection-stage p {
       position: relative;
@@ -427,12 +432,11 @@
       padding: 0 16px;
       font-weight: 500;
       color: #2c2a29;
-    }
-    .surprise-stage p {
       opacity: 0;
       transition: opacity 0.5s ease;
     }
-    .surprise-stage p.show { opacity: 1; }
+    .surprise-stage p.show,
+    .reflection-stage p.show { opacity: 1; }
     .surprise-actions {
       display: flex;
       gap: 10px;
@@ -448,6 +452,7 @@
     }
     .btn-another { background: #2d6a4f; color: #ffffff; }
     .btn-close { background: #ece8e1; color: #2c2a29; }
+    .btn-another:disabled { opacity: 0.45; cursor: default; }
   </style>
 </head>
 <body>
@@ -476,7 +481,7 @@
     <div class="section-label">Daily Faith & Reflection</div>
     <button type="button" class="btn btn-secondary" onclick="showDailyReflection()" style="cursor: pointer;">
       Share Daily Reflection
-      <span class="subtext">Open to copy & send 💌</span>
+      <span class="subtext">Open image to copy & send 💌</span>
     </button>
 
     <a id="gospel-btn" class="btn btn-secondary" href="https://www.dynamiccatholic.com/daily-gospel-reflection" target="_blank">
@@ -509,18 +514,17 @@
     </div>
   </div>
 
-  <!-- Daily Reflection Image Modal (press & hold to copy/save) -->
+  <!-- Daily Reflection Image Modal (smooth GIF loop + one-tap Copy button) -->
   <div id="reflection-modal" class="surprise-modal" onclick="closeReflection(event)">
     <div class="surprise-box">
       <div class="reflection-stage">
         <img id="reflection-loading" class="loading-gif" src="loading.gif" alt="Loading..." />
-        <p id="reflection-status" style="display:none;"></p>
+        <p id="reflection-status"></p>
         <img id="reflection-img" class="reflection-img" src="" alt="Today's Daily Reflection" />
       </div>
-      <p class="reflection-hint" id="reflection-hint" style="display:none;">
-        Press and hold the image, then tap <strong>Copy</strong> to paste into Texts!
-      </p>
+      <p class="reflection-hint" id="reflection-hint"></p>
       <div class="surprise-actions">
+        <button type="button" id="copy-reflection-btn" class="surprise-action-btn btn-another" onclick="copyReflectionImage()" disabled>Copy Image</button>
         <button type="button" class="surprise-action-btn btn-close" onclick="closeReflection()">Close</button>
       </div>
     </div>
@@ -542,8 +546,21 @@
   </div>
 
   <script>
-    // Paste your deployed Google Apps Script Web App URL here:
+    // Your deployed Google Apps Script Web App URL:
     const REFLECTION_API = "https://script.google.com/macros/s/AKfycbwVC0CzzdZLMsDXkgAhdsDwAX_EZLi5stHburTRD78JT9r4-ibpGhwZTv0clwNyNptDVg/exec";
+    const GIF_LOOP_MS = 3860;
+
+    let reflectionTimer = null;
+    let currentReflectionUrl = "";
+
+    function resetReflectionImage() {
+      const imgEl = document.getElementById('reflection-img');
+      imgEl.style.transition = 'none';
+      imgEl.classList.remove('fade-in');
+      imgEl.src = '';
+      void imgEl.offsetWidth;
+      imgEl.style.transition = '';
+    }
 
     async function showDailyReflection() {
       const modal = document.getElementById('reflection-modal');
@@ -551,16 +568,20 @@
       const statusEl = document.getElementById('reflection-status');
       const imgEl = document.getElementById('reflection-img');
       const hintEl = document.getElementById('reflection-hint');
+      const copyBtn = document.getElementById('copy-reflection-btn');
 
-      // Reset everything cleanly before opening
-      modal.classList.add('open');
-      imgEl.style.display = 'none';
-      imgEl.src = '';
-      hintEl.style.display = 'none';
-      statusEl.style.display = 'none';
+      clearTimeout(reflectionTimer);
+      currentReflectionUrl = "";
+
+      resetReflectionImage();
+      statusEl.classList.remove('show');
       statusEl.textContent = '';
+      hintEl.textContent = '';
+      copyBtn.disabled = true;
+      copyBtn.textContent = 'Copy Image';
 
-      // Show loading GIF while fetching & loading the reflection image
+      modal.classList.add('open');
+
       loadingEl.classList.remove('fade-out', 'show');
       loadingEl.src = 'loading.gif?t=' + Date.now();
       requestAnimationFrame(() => {
@@ -569,50 +590,131 @@
         });
       });
 
-      if (!REFLECTION_API || REFLECTION_API.includes("PASTE_YOUR")) {
-        loadingEl.classList.remove('show');
-        statusEl.textContent = "Add your Google Apps Script Web App URL to REFLECTION_API in index.html.";
-        statusEl.style.display = 'block';
-        return;
-      }
+      const startTime = Date.now();
 
       try {
         const res = await fetch(REFLECTION_API);
         const data = await res.json();
         if (!data.imageUrl) {
-          loadingEl.classList.remove('show');
-          statusEl.textContent = "Couldn't find today's reflection image yet.";
-          statusEl.style.display = 'block';
-          return;
+          throw new Error('No image URL found');
         }
 
-        // Preload silently in the background so the GIF stays up until it's actually ready
+        const nextSrc = data.imageUrl;
         const tempImg = new Image();
+
         tempImg.onload = () => {
-          imgEl.src = data.imageUrl;
-          loadingEl.classList.remove('show');
-          loadingEl.classList.add('fade-out');
-          statusEl.style.display = 'none';
-          imgEl.style.display = 'block';
-          hintEl.style.display = 'block';
+          const elapsed = Date.now() - startTime;
+          // Wait until the current loading GIF loop finishes; if it already passed, finish the next full loop
+          const loopsNeeded = Math.max(1, Math.ceil(elapsed / GIF_LOOP_MS));
+          const remaining = (loopsNeeded * GIF_LOOP_MS) - elapsed;
+
+          reflectionTimer = setTimeout(() => {
+            currentReflectionUrl = nextSrc;
+            imgEl.src = nextSrc;
+            loadingEl.classList.remove('show');
+            loadingEl.classList.add('fade-out');
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                imgEl.classList.add('fade-in');
+                copyBtn.disabled = false;
+                hintEl.textContent = 'Tap Copy Image, then paste into Texts!';
+              });
+            });
+          }, remaining);
         };
+
         tempImg.onerror = () => {
-          loadingEl.classList.remove('show');
-          statusEl.textContent = "Couldn't load today's reflection image right now.";
-          statusEl.style.display = 'block';
+          const elapsed = Date.now() - startTime;
+          const remaining = Math.max(0, GIF_LOOP_MS - elapsed);
+          reflectionTimer = setTimeout(() => {
+            loadingEl.classList.remove('show');
+            statusEl.textContent = "Couldn't load today's reflection image right now.";
+            requestAnimationFrame(() => {
+              statusEl.classList.add('show');
+            });
+          }, remaining);
         };
-        tempImg.src = data.imageUrl;
+
+        tempImg.src = nextSrc;
       } catch (err) {
-        loadingEl.classList.remove('show');
-        statusEl.textContent = "Couldn't load today's reflection right now.";
-        statusEl.style.display = 'block';
+        const elapsed = Date.now() - startTime;
+        const remaining = Math.max(0, GIF_LOOP_MS - elapsed);
+        reflectionTimer = setTimeout(() => {
+          loadingEl.classList.remove('show');
+          statusEl.textContent = "Couldn't find today's reflection yet.";
+          requestAnimationFrame(() => {
+            statusEl.classList.add('show');
+          });
+        }, remaining);
       }
+    }
+
+    async function copyReflectionImage() {
+      if (!currentReflectionUrl) return;
+      const copyBtn = document.getElementById('copy-reflection-btn');
+      const hintEl = document.getElementById('reflection-hint');
+      copyBtn.textContent = 'Copying...';
+
+      try {
+        // Fetch image and convert to PNG blob for iOS clipboard support
+        const res = await fetch(currentReflectionUrl);
+        const blob = await res.blob();
+        const pngBlob = blob.type === 'image/png' ? blob : await convertToPngBlob(blob);
+
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          copyBtn.textContent = 'Copied! ✓';
+          hintEl.textContent = 'Image copied! Open Texts and tap Paste.';
+          setTimeout(() => { copyBtn.textContent = 'Copy Image'; }, 2500);
+          return;
+        }
+        throw new Error('Image clipboard unsupported');
+      } catch (err) {
+        // Fallback if the image host blocks cross-origin clipboard access
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(currentReflectionUrl);
+            copyBtn.textContent = 'Link Copied';
+            hintEl.textContent = 'Link copied! Or press & hold the image to copy the photo.';
+            setTimeout(() => { copyBtn.textContent = 'Copy Image'; }, 3000);
+            return;
+          }
+        } catch (e) {}
+        copyBtn.textContent = 'Copy Image';
+        hintEl.textContent = 'Press and hold the image above, then tap Copy!';
+      }
+    }
+
+    function convertToPngBlob(blob) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(blob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(objUrl);
+          canvas.toBlob((png) => {
+            if (png) resolve(png);
+            else reject(new Error('PNG conversion failed'));
+          }, 'image/png');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          reject(new Error('Image decode failed'));
+        };
+        img.src = objUrl;
+      });
     }
 
     function closeReflection(event) {
       if (!event || event.target.id === 'reflection-modal') {
+        clearTimeout(reflectionTimer);
         document.getElementById('reflection-modal').classList.remove('open');
         document.getElementById('reflection-loading').classList.remove('show', 'fade-out');
+        resetReflectionImage();
       }
     }
 
@@ -1454,7 +1556,8 @@
 
       tempImg.onload = () => {
         const elapsed = Date.now() - startTime;
-        const remaining = Math.max(0, 3860 - elapsed);
+        const loopsNeeded = Math.max(1, Math.ceil(elapsed / GIF_LOOP_MS));
+        const remaining = (loopsNeeded * GIF_LOOP_MS) - elapsed;
 
         surpriseTimer = setTimeout(() => {
           imgEl.src = nextSrc;
